@@ -1,4 +1,3 @@
-
 /* ==================== toggleTrain (async + askPrompt) ==================== */
 async function toggleTrain(trainId){
   const tr = trainings.find(t => t.id === trainId);
@@ -1726,7 +1725,7 @@ function renderDailyTasks(){
     host.innerHTML = tasks.length ? tasks.map(task => {
       const id = escapeHtml(JSON.stringify(task.id));
       return '<div class="daily-task'+(task.done?' is-done':'')+'"><div class="daily-task-top"><div><b>'+
-        escapeHtml(task.name)+'</b><small>'+dailyTaskDose(task)+' · +'+task.reward+' XP</small></div>'+
+        escapeHtml(task.name)+'</b><small>'+dailyTaskDose(task)+' · +'+(task.unit==='seconds'?Math.round(Number(task.target)*(dailyTaskTwoSides(task)?2:1)/60*100)/100:0)+' XP</small></div>'+
         '<button class="btn btn-sm" '+(task.done?'disabled':'')+' onclick="completeDailyTask('+id+')">'+
         (task.done?'✓ Готово':'Засчитать')+'</button></div>'+
         (!task.done && task.unit === 'seconds' ?
@@ -1745,6 +1744,7 @@ function completeDailyTask(id){
   const task = state.days[dailyDate()]?.tasks.find(item=>item.id===id);
   if(!task || task.done) return;
   task.done = true;
+  if(task.unit==='seconds'){task.twoSides=dailyTaskTwoSides(task);task.elapsedSeconds=Number(task.target)*(task.twoSides?2:1);}
   task.completedAt = new Date().toISOString();
   delete task.endsAt;
   delete task.timer;
@@ -2275,26 +2275,37 @@ function duSaveDay(){const h=duData(),a=document.getElementById('duSteps'),b=doc
 function duHistory(){const h=duData(),n=Number(document.getElementById('duPeriod').value),el=document.getElementById('duHist');let html='',sum=0,sl=0,count=0;for(let i=0;i<n;i++){const t=new Date();t.setDate(t.getDate()-i);const k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const d=h.days[k];if(!d)continue;sum+=d.steps;sl+=d.sleep;count++;html+='<div class="du-hrow"><span>'+k.slice(5)+(d.source==='demo'?' · демо':'')+'</span><span>'+d.steps+' шаг.</span><span>'+d.sleep+' ч</span></div>';}el.innerHTML='<p>Среднее за '+count+' дн.: '+(count?Math.round(sum/count):'—')+' шагов · '+(count?(sl/count).toFixed(1):'—')+' ч</p>'+html;}
 function duDemo(){const h=duData();if(h.demo){for(const k of Object.keys(h.days))if(h.days[k].source==='demo')delete h.days[k];h.demo=false;}else{h.demo=true;for(let i=0;i<14;i++){const t=new Date();t.setDate(t.getDate()-i);const k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');if(!h.days[k])h.days[k]={steps:4500+(i*1739)%7000,sleep:6+(i%5)*0.5,stepGoal:h.stepsGoal,sleepGoal:h.sleepGoal,stepAward:false,sleepAward:false,source:'demo'};}}store.set('duHealth',h);duRender();duOpen();}
 
+function duDailySeconds(t){
+ if(!t?.done || t.unit!=='seconds')return 0;
+ return Math.max(0,Number(t.elapsedSeconds ?? (Number(t.target)*(t.twoSides?2:1)))||0);
+}
 function duWorkoutDay(key){
  const raw=store.get('fujiHistory',[]),history=Array.isArray(raw)?raw:[];
- const day=r=>r.calendarDate||(r.date&&!Number.isNaN(Date.parse(r.date))?isoDate(new Date(r.date)):'');
- const rows=history.filter(r=>r&&day(r)===key);
- const duration=r=>{const v=Number(r.elapsedSeconds??r.seconds);return Number.isFinite(v)&&v>=0?v:null;};
- let seconds=0,knownTime=0,untimed=0;
- rows.forEach(r=>{const t=duration(r);if(t!==null){seconds+=t;knownTime++;}else untimed++;});
- let count=rows.length;
+ const rows=history.filter(r=>r&&(r.calendarDate||(r.date&&!Number.isNaN(Date.parse(r.date))?isoDate(new Date(r.date)):''))===key);
+ const duration=r=>{const v=Number(r.elapsedSeconds??r.seconds);return Number.isFinite(v)&&v>0?v:0;};
+ const entries=rows.map(r=>({seconds:duration(r),factor:1}));
  const used=new Set();
  for(const [id,c] of Object.entries(completions[key]||{})){
   if(!c?.done)continue;
-  const tr=trainings.find(t=>t.id===id),name=tr?.name;
+  const name=trainings.find(t=>t.id===id)?.name;
   const idx=rows.findIndex((r,i)=>!used.has(i)&&(r.calendarId===id||(!r.calendarId&&name&&r.name===name)));
-  if(idx>=0){used.add(idx);continue;}
-  count++;
-  if(Number.isFinite(c.elapsedSeconds)&&c.elapsedSeconds>=0){seconds+=c.elapsedSeconds;knownTime++;}
-  else untimed++;
+  const sec=duration(c)||(idx>=0?entries[idx].seconds:0);
+  const ratio=Number(c.xpAwarded)/(sec/60);
+  const factor=c.xpSystem===20&&sec>0?[1.1,1.25].find(v=>Math.abs(v-ratio)<0.02)||1:1;
+  if(idx>=0){used.add(idx);entries[idx]={seconds:sec,factor};}else entries.push({seconds:sec,factor});
  }
- return {seconds,count,knownTime,untimed};
+ const daily=store.get('dailyTasks',null)?.days?.[key]?.tasks||[];
+ for(const t of daily)if(t.done)entries.push({seconds:duDailySeconds(t),factor:1});
+ const seconds=entries.reduce((n,r)=>n+r.seconds,0),knownTime=entries.filter(r=>r.seconds>0).length;
+ return {seconds,count:entries.length,knownTime,untimed:entries.length-knownTime,xp:entries.reduce((n,r)=>n+r.seconds/60*r.factor,0)};
 }
+function duReconcileXp(){
+ const days=new Set([...Object.keys(completions),...Object.keys(store.get('dailyTasks',null)?.days||{})]);
+ for(const r of store.get('fujiHistory',[])){if(r?.calendarDate)days.add(r.calendarDate);else if(r?.date&&!isNaN(Date.parse(r.date)))days.add(isoDate(new Date(r.date)));}
+ const value=Math.round([...days].reduce((n,d)=>n+duWorkoutDay(d).xp,0)*100)/100;
+ if(totalXp!==value){totalXp=value;store.set('totalXp',value);}
+}
+
 function duRenderWorkoutDay(){renderHome();const el=document.getElementById('duWorkoutDay');if(!el)return;const x=duWorkoutDay(isoDate(selectedDate));el.innerHTML='<span>Общее время за день</span><b>'+formatWorkoutTime(x.seconds)+'</b><small>Записей с таймером: '+x.count+'</small>';}
 
 
@@ -2327,11 +2338,11 @@ function liveRing(label,value,goal,display,goalText,color,action){const p=goal?M
 function liveStart(id){selectDate(new Date());startCalendarTraining(id);}
 function liveCindy(){const c=complexes.find(x=>x.id==='fuji_cindy');if(c)fujiDetail(c.id);else navTo('v-comps');}
 function liveRecords(){const h=store.get('fujiHistory',[]).filter(r=>r&&r.id==='fuji_cindy'&&r.mode==='amrap'&&r.target===1200&&r.seconds>=1200&&Number.isFinite(r.reps));return h;}
-function renderHome(){const date=new Date(),key=isoDate(date),rows=getTrainsForDate(date),done=rows.filter(t=>isTrainDone(date,t)).length,x=duWorkoutDay(key),h=duData(),d=h.days[key]||{},info=computeLevel(totalXp),goal=liveMinutes();const set=(id,v)=>{document.getElementById(id).textContent=v;};set('homeDate',date.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));set('homeTrainCount',done+'/'+rows.length);set('liveLevel','УРОВЕНЬ '+info.level+' · '+rankForLevel(info.level).name);set('liveXp','До следующего уровня: '+Math.ceil(info.need-info.current)+' XP');document.getElementById('liveXpBar').style.width=Math.min(100,info.current/info.need*100)+'%';document.getElementById('homeHero').src=dvHeroImage;set('homeTrainSummary',rows.length?rows.map(t=>t.name).join(' · '):'На сегодня тренировок нет');document.getElementById('homeWorkoutTime').innerHTML='<span>Общее время за сегодня</span><b>'+formatWorkoutTime(x.seconds)+'</b>';document.getElementById('liveRings').innerHTML=liveRing('Шаги',d.steps||0,d.stepGoal||h.stepsGoal,(d.steps||0).toLocaleString('ru-RU'),String(d.stepGoal||h.stepsGoal),'var(--acc)','liveGoal()')+liveRing('Сон',d.sleep||0,d.sleepGoal||h.sleepGoal,(d.sleep||0)+' ч',(d.sleepGoal||h.sleepGoal)+' ч','#60a5fa','liveGoal()')+liveRing('Тренировки',x.seconds/60,goal,Math.floor(x.seconds/60)+' мин',goal?goal+' мин':'без цели','#fb923c','liveGoal()');set('liveSource',d.source==='demo'?'ДЕМО · шаги и сон вымышленные':'Шаги и сон · ручной ввод');const tasks=dailyState.days[key]?.tasks||[],td=tasks.filter(t=>t.done).length;const count=rows.length+tasks.length+2,completed=done+td+(d.source!=='demo'&&d.steps>=(d.stepGoal||h.stepsGoal)?1:0)+(d.source!=='demo'&&d.sleep>=(d.sleepGoal||h.sleepGoal)?1:0);document.getElementById('liveDayProgress').innerHTML='<div class="live-day">Задачи дня · '+completed+'/'+count+'</div><div class="live-track"><i style="width:'+completed/count*100+'%"></i></div>';const next=rows.filter(t=>!isTrainDone(date,t)).sort((a,b)=>String(getEffectiveTrain(a,date).time||'').localeCompare(String(getEffectiveTrain(b,date).time||'')))[0];document.getElementById('liveNext').innerHTML=next?'<div class="live-next"><div><small>Следующая сегодня · '+escapeHtml(getEffectiveTrain(next,date).time)+'</small><br><b>'+escapeHtml(next.name)+'</b></div><button class="btn btn-primary" onclick="liveStart('+escapeHtml(JSON.stringify(next.id))+')">Старт</button></div>':'';set('liveMotivation',completed===count?'Все задачи дня выполнены!':next?'Время стать сильнее':'Лучше, чем вчера');const c=complexes.find(x=>x.id==='fuji_cindy');document.getElementById('liveQuick').innerHTML='<div class="card-title-left">Быстрый старт · не добавляет в план</div><div class="live-quick-row">'+(c?fujiPic(exercises.find(e=>e.id===c.exercises[0]?.exId)):'')+'<div><b>Комплекс Синди</b><p class="note">20 мин · 5 / 10 / 15 · AMRAP</p></div></div><button class="btn btn-primary btn-full" onclick="liveCindy()">Открыть комплекс</button>';const rec=liveRecords(),best=rec.length?Math.max(...rec.map(r=>r.reps)):0;document.getElementById('liveRecord').innerHTML='<div class="card-title-left">Личный рекорд · Синди</div>'+(rec.length?'<div class="live-record">'+Math.floor(best/30)+' круг. + '+best%30+' повт.</div><small>Лучший полный 20-минутный AMRAP</small>':'<p class="note">Заверши первый 20-минутный комплекс, чтобы установить рекорд.</p>');}
+function renderHome(){duReconcileXp();const date=new Date(),key=isoDate(date),rows=getTrainsForDate(date),done=rows.filter(t=>isTrainDone(date,t)).length,x=duWorkoutDay(key),h=duData(),d=h.days[key]||{},info=computeLevel(totalXp),goal=liveMinutes();const set=(id,v)=>{document.getElementById(id).textContent=v;};set('homeDate',date.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));set('homeTrainCount',done+'/'+rows.length);set('liveLevel','УРОВЕНЬ '+info.level+' · '+rankForLevel(info.level).name);set('liveXp','До следующего уровня: '+Math.ceil(info.need-info.current)+' XP');document.getElementById('liveXpBar').style.width=Math.min(100,info.current/info.need*100)+'%';document.getElementById('homeHero').src=dvHeroImage;set('homeTrainSummary',rows.length?rows.map(t=>t.name).join(' · '):'На сегодня тренировок нет');document.getElementById('homeWorkoutTime').innerHTML='<span>Общее время за сегодня</span><b>'+formatWorkoutTime(x.seconds)+'</b>';document.getElementById('liveRings').innerHTML=liveRing('Шаги',d.steps||0,d.stepGoal||h.stepsGoal,(d.steps||0).toLocaleString('ru-RU'),String(d.stepGoal||h.stepsGoal),'var(--acc)','liveGoal()')+liveRing('Сон',d.sleep||0,d.sleepGoal||h.sleepGoal,(d.sleep||0)+' ч',(d.sleepGoal||h.sleepGoal)+' ч','#60a5fa','liveGoal()')+liveRing('Тренировки',x.seconds/60,goal,Math.floor(x.seconds/60)+' мин',goal?goal+' мин':'без цели','#fb923c','liveGoal()');set('liveSource',d.source==='demo'?'ДЕМО · шаги и сон вымышленные':'Шаги и сон · ручной ввод');const tasks=dailyState.days[key]?.tasks||[],td=tasks.filter(t=>t.done).length;const count=rows.length+tasks.length+2,completed=done+td+(d.source!=='demo'&&d.steps>=(d.stepGoal||h.stepsGoal)?1:0)+(d.source!=='demo'&&d.sleep>=(d.sleepGoal||h.sleepGoal)?1:0);document.getElementById('liveDayProgress').innerHTML='<div class="live-day">Задачи дня · '+completed+'/'+count+'</div><div class="live-track"><i style="width:'+completed/count*100+'%"></i></div>';const next=rows.filter(t=>!isTrainDone(date,t)).sort((a,b)=>String(getEffectiveTrain(a,date).time||'').localeCompare(String(getEffectiveTrain(b,date).time||'')))[0];document.getElementById('liveNext').innerHTML=next?'<div class="live-next"><div><small>Следующая сегодня · '+escapeHtml(getEffectiveTrain(next,date).time)+'</small><br><b>'+escapeHtml(next.name)+'</b></div><button class="btn btn-primary" onclick="liveStart('+escapeHtml(JSON.stringify(next.id))+')">Старт</button></div>':'';set('liveMotivation',completed===count?'Все задачи дня выполнены!':next?'Время стать сильнее':'Лучше, чем вчера');const c=complexes.find(x=>x.id==='fuji_cindy');document.getElementById('liveQuick').innerHTML='<div class="card-title-left">Быстрый старт · не добавляет в план</div><div class="live-quick-row">'+(c?fujiPic(exercises.find(e=>e.id===c.exercises[0]?.exId)):'')+'<div><b>Комплекс Синди</b><p class="note">20 мин · 5 / 10 / 15 · AMRAP</p></div></div><button class="btn btn-primary btn-full" onclick="liveCindy()">Открыть комплекс</button>';const rec=liveRecords(),best=rec.length?Math.max(...rec.map(r=>r.reps)):0;document.getElementById('liveRecord').innerHTML='<div class="card-title-left">Личный рекорд · Синди</div>'+(rec.length?'<div class="live-record">'+Math.floor(best/30)+' круг. + '+best%30+' повт.</div><small>Лучший полный 20-минутный AMRAP</small>':'<p class="note">Заверши первый 20-минутный комплекс, чтобы установить рекорд.</p>');}
 
 function clearScheduleV221(){if(store.get('emptyCalendarV221',false))return; if(trainings.length)store.set('calendarBeforeV221',trainings);trainings=[];store.set('trainings',trainings);store.set('emptyCalendarV221',true);}
 
-const liveOldXp=updateXpUI;updateXpUI=function(){liveOldXp();renderHome();};
+const liveOldXp=updateXpUI;updateXpUI=function(){duReconcileXp();liveOldXp();renderHome();};
 const liveOldHealth=duRender;duRender=function(){liveOldHealth();renderHome();};
 const liveOldDaily=renderDailyTasks;renderDailyTasks=function(){liveOldDaily();renderHome();};
 const liveOldSave=fujiSaveResult;fujiSaveResult=function(r){const old=liveRecords();liveOldSave(r);if(r.id==='fuji_cindy'&&r.mode==='amrap'&&r.target===1200&&r.seconds>=1200&&r.reps>0&&old.length&&r.reps>Math.max(...old.map(x=>x.reps)))toast('🏆 Новый рекорд Синди: '+r.reps+' повторений!');};
@@ -2544,6 +2555,7 @@ document.querySelector(".fs-ver").textContent = "DAVINCI EDITION / " + APP_VERSI
 const logoVerEl = document.getElementById('logoVersion');
 if(logoVerEl) logoVerEl.textContent = APP_VERSION;
 initDailyTasks();
+duReconcileXp();updateXpUI();
 renderAll();
 initUiIcons();
 window.duBootReady=true;
