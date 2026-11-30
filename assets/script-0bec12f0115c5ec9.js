@@ -400,7 +400,7 @@ function renderExecScreen(){
       '<button class="btn" onclick="openExecTimerSettings()">Настройки таймера</button></div>';
   } else if(execState.phase === 'work'){
     footer.innerHTML = '<div class="exec-controls">'+
-      '<button class="btn btn-primary" onclick="execFinishSet()">Подход готов</button>'+
+      '<button class="btn btn-primary exec-finish-set" '+(Number(execState.manualFinishLockedUntil)>Date.now()?'disabled ':'')+'onclick="execFinishSet(Date.now(), true)">Подход готов</button>'+
       pause+'</div><button class="btn btn-full exec-timer-sub" onclick="execSkipExercise()">Пропустить упражнение</button>';
   } else {
     const label = execState.phase === 'prep' ? 'Начать сейчас' :
@@ -433,7 +433,8 @@ function startRoundBlock(){
   timer.int = setInterval(() => {
     if(execState !== state || state.roundTimer !== timer) return;
     timer.remaining = Math.max(0, Math.ceil((timer.deadline - Date.now()) / 1000));
-    const display = document.querySelector('#execBody .exec-timer');
+    if(state.timerOptions.sound && timer.remaining>=1 && timer.remaining<=3 && timer.lastCue!==timer.remaining){timer.lastCue=timer.remaining;duCountdownTone(timer.remaining);}
+  const display = document.querySelector('#execBody .exec-timer');
     if(display) display.textContent = fmt(timer.remaining);
     if(!timer.remaining) endRoundBlock(true);
   }, 200);
@@ -665,9 +666,21 @@ function toggleExecTimer(){
   renderExecScreen();
 }
 /* ⚡ Спрашивает повторы/вес после каждого подхода через askPrompt */
-async function execFinishSet(at = Date.now()){
+async function execFinishSet(at = Date.now(), manual = false){
   const state = execState;
   if(!state || state.phase !== 'work' || state.finishingSet || state.summary) return;
+  if(manual){
+    const now = Date.now();
+    if(now - (Number(state.lastManualFinishAt) || 0) < 400) return;
+    state.lastManualFinishAt = now;
+    state.manualFinishLockedUntil = now + 400;
+    const button = document.querySelector('#execFooter .exec-finish-set');
+    if(button) button.disabled = true;
+    setTimeout(() => {
+      if(execState !== state || state.finishingSet) return;
+      document.querySelectorAll('#execFooter .exec-finish-set').forEach(el => { el.disabled = false; });
+    }, 400);
+  }
   const item = state.exercises[state.currentIndex];
   commitExecWork(state, at);
   stopExecClock(state);
@@ -872,7 +885,8 @@ document.addEventListener('pointerdown',fujiUnlock,{passive:true});
 document.addEventListener('keydown',fujiUnlock);
 let duCueNodes=[];
 function duStopCues(){fujiSoundToken++;for(const node of duCueNodes){try{node.stop();}catch(e){}}duCueNodes=[];if(fujiVoiceSource){try{fujiVoiceSource.stop();}catch(e){}fujiVoiceSource=null;}}
-function fujiCue(key){try{fujiUnlock();if(!audioCtx)return;duStopCues();const token=fujiSoundToken;const notes={start:[880,1320,1760],rest:[880,440],workEnd:[1100,550],restEnd:[660,990,1485],lap:[990,1320],finish:[660,880,1100,1320]}[key]||[880];const t=audioCtx.currentTime;const compressor=audioCtx.createDynamicsCompressor();compressor.threshold.value=-18;compressor.ratio.value=4;compressor.connect(audioCtx.destination);notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=f;const a=t+i*.20;g.gain.setValueAtTime(.001,a);g.gain.linearRampToValueAtTime(.85,a+.012);g.gain.setValueAtTime(.65,a+.12);g.gain.exponentialRampToValueAtTime(.001,a+.18);o.connect(g);g.connect(compressor);o.start(a);o.stop(a+.19);duCueNodes.push(o);});Promise.resolve(fujiVoiceBuffers[key]).then(buffer=>{if(token!==fujiSoundToken||!buffer)return;const source=audioCtx.createBufferSource(),g=audioCtx.createGain();source.buffer=buffer;g.gain.value=1.7;source.connect(g);g.connect(compressor);fujiVoiceSource=source;source.start(Math.max(audioCtx.currentTime,t+notes.length*.20+.04));});}catch(e){}}
+function duCountdownTone(left){try{fujiUnlock();if(!audioCtx)return;duStopCues();const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=left===1?1450:1050;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.55,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.20);duCueNodes.push(o);}catch(e){}}
+function fujiCue(key){try{fujiUnlock();if(!audioCtx)return;duStopCues();const token=fujiSoundToken;Promise.resolve(fujiVoiceBuffers[key]).then(buffer=>{if(token!==fujiSoundToken||!buffer)return;const source=audioCtx.createBufferSource(),g=audioCtx.createGain();source.buffer=buffer;g.gain.value=1.4;source.connect(g);g.connect(audioCtx.destination);fujiVoiceSource=source;source.start();});}catch(e){}}
 function beep(freq,dur){fujiCue(freq===950?'start':freq===660?'lap':freq===1100?'restEnd':'workEnd');}
 /* ==================== ЭКСПОРТ / ИМПОРТ ==================== */
 function buildDB(){
@@ -1255,6 +1269,7 @@ function updateAmrap(){
   }
   const deadline = r.ready ? r.start + r.limit * 1000 : r.start;
   const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  if(r.sound && r.pausedAt===null && left>=1 && left<=3 && r.lastCue!==r.ready+':'+left){r.lastCue=r.ready+':'+left;duCountdownTone(left);}
   document.getElementById('amrapClock').textContent = fmt(left);
   document.getElementById('amrapBar').style.width = (r.ready ? left / r.limit * 100 : 0) + '%';
   if(r.ready && left === 0) finishAmrap(deadline);
@@ -1680,6 +1695,7 @@ function refreshDailyClock(){
   renderDailyTaskClocks();
 }
 
+const duDailyCue=new Map();
 function renderDailyTaskClocks(){
   const host = document.getElementById('dailyTaskList');
   const timed = (dailyState.days[dailyDate()]?.tasks || []).filter(task => !task.done && task.unit === 'seconds');
@@ -1691,6 +1707,7 @@ function renderDailyTaskClocks(){
     const clock = dailyTaskClock(task, now);
     const previous = dailyRenderedPhase.get(task.id);
     dailyRenderedPhase.set(task.id, clock.phase);
+    if(!clock.paused && clock.phase!=='ready' && clock.phase!=='finished' && clock.left>=1 && clock.left<=3 && store.get('execTimerOptions',{}).sound!==false){const k=task.id+':'+clock.phase+':'+clock.left; if(duDailyCue.get(task.id)!==k){duDailyCue.set(task.id,k);duCountdownTone(clock.left);}} else {duDailyCue.delete(task.id);}
     if(previous && previous !== 'ready' && previous !== 'finished' && previous !== clock.phase){
       const options = store.get('execTimerOptions', {});
       if(options.sound !== false) fujiCue(clock.phase === 'switch' ? 'rest' : clock.phase === 'second' ? 'start' : 'workEnd');
