@@ -1295,7 +1295,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <script>(function(){const byDay=['assets/splash-week/splash-sunday-rest.jpeg','assets/splash-week/splash-monday-pushups.jpeg','assets/splash-week/splash-tuesday-step-ups.jpeg','assets/splash-week/splash-wednesday-deadlift.jpeg','assets/splash-week/splash-thursday-dips.jpeg','assets/splash-week/splash-friday-plank.jpeg','assets/splash-week/splash-saturday-run.jpeg'];const labels=['Воскресенье — отдых','Понедельник — отжимания','Вторник — зашагивание на платформу','Среда — становая тяга с гирей','Четверг — отжимания на брусьях','Пятница — планка с касанием плеч','Суббота — бег в гору'];const day=new Date().getDay(),image=document.getElementById('weeklySplashImage'),scene=image?.closest('.fs-scene');if(!image)return;image.alt=labels[day];image.onerror=function(){this.onerror=null;this.src='assets/redline_splash_23922_qc.png';};image.src=byDay[day];if(scene)scene.style.setProperty('--du-splash-bg','url("'+byDay[day]+'")');})();</script>
       
     </div>
-    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.47"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.47</small></div>
+    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.52"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.52</small></div>
     <h1>Лучше, чем вчера.</h1>
     <p>Сила. Движение. Рост.</p>
     <div class="fs-track" aria-hidden="true"><i></i></div>
@@ -1303,14 +1303,14 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <button class="fs-skip" onclick="fujiCue('start')">🔊 Проверить звук</button>
       <button class="fs-skip" onclick="fujiDismissSplash()">Начать →</button>
     </div>
-    <div class="fs-ver">REDLINE EDITION / v23.9.47</div>
+    <div class="fs-ver">REDLINE EDITION / v23.9.52</div>
   </div>
 </div>
 <div class="app">
   <header class="header">
     <div class="logo-wrap"><img class="fuji-head" src="assets/du21_avatar_redline_qc.png" alt="ДаВинчи">
       <div class="logo"><img class="du-mark" src="assets/du_logo_original.png" alt="ДУ" style="object-fit:contain;border-radius:6px;background:#000"></div>
-      <div class="logo-ver" id="logoVersion">v23.9.47</div>
+      <div class="logo-ver" id="logoVersion">v23.9.52</div>
     </div>
     <div class="xp-mini" onclick="navTo('v-stat')">
       <div class="xp-mini-lvl" id="headLvl">1</div>
@@ -1353,7 +1353,6 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
     <div class="du-front-clock" id="duFrontClock">00:00</div>
     <div class="du-front-timer-note" id="duFrontTimerNote">Подготовка → удержание до нажатия → отдых</div>
     <div class="du-front-timer-actions"><button class="btn btn-primary" id="duFrontStart" type="button" onclick="duFrontStart()">▶ Начать</button><button class="btn btn-primary" id="duFrontStopHold" type="button" onclick="duFrontStopHold()" hidden>Зафиксировать чистое удержание</button><button class="btn" id="duFrontCancel" type="button" onclick="duFrontCancel()" hidden>Отменить</button></div>
-    <button class="btn btn-sm btn-full du-front-open-program" type="button" onclick="duOpenFrontLever()">Путь к переднему вису →</button>
   </div>
 <details class="card" id="duCoachCard"></details><details class="card du-recovery-fold"><summary><b>Самочувствие и восстановление</b></summary><div id="du232Recovery"></div></details><details class="card"><summary><b>Часы и Apple Health</b></summary><div id="du233Bridge"></div></details><div class="card" id="liveQuick"></div><div class="card" id="liveRecord"></div><button class="btn btn-full" id="dv228Home" onclick="navTo('v-stat');document.getElementById('dv228Awards').scrollIntoView({block:'start'})">Достижения</button><span id="dailyJumpCount" hidden>0/0</span>    </section>
 <script>(function(){const page=document.getElementById('v-home'),button=document.getElementById('duHomePreviewToggle'),note=document.getElementById('duHomePreviewNote'),key='duHomeFocusPreview';function setMode(on,persist){page.classList.toggle('du-home-focus',on);button.setAttribute('aria-pressed',String(on));button.textContent=on?'Вернуть главную':'Показать Focus';note.hidden=!on;if(persist)localStorage.setItem(key,on?'1':'0');}window.duToggleHomePreview=function(){setMode(!page.classList.contains('du-home-focus'),true);};setMode(localStorage.getItem(key)==='1',false);})();</script>
@@ -1394,7 +1393,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
     <div id="duPlanTemplatesPane" hidden>
       <div class="card">
         <div class="card-title"><div class="card-title-left">Мои шаблоны</div><span class="badge-count" id="duPlanTemplateCountMirror">0</span></div>
-        <p class="note">Сохраняй здесь готовые тренировки и комплексы. Их можно изменить или использовать для нового расписания.</p>
+        <p class="note du-template-intro">Готовые тренировки и комплексы · редактируй или добавляй в план.</p>
         <div id="duPlanSavedTemplates"></div>
         <button class="btn btn-primary btn-full" type="button" onclick="openTrainModal()">＋ Создать шаблон</button>
       </div>
@@ -1408,7 +1407,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
     <div class="du-segments" aria-label="Библиотека">
       <button class="du-segment on" aria-pressed="true" onclick="navTo('v-ex')">Упражнения</button>
       <button class="du-segment" aria-pressed="false" onclick="navTo('v-comps')">Комплексы</button>
-      <button class="du-segment" aria-pressed="false" onclick="navTo('v-front')">Программы</button>
+      <button class="du-segment" aria-pressed="false" onclick="navTo('v-front')">Элементы</button>
     </div>
     <div class="card" id="exerciseLibraryNotice">
       <div class="card-title-left">База упражнений</div>
@@ -1437,7 +1436,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
     <div class="du-segments" aria-label="Библиотека">
       <button class="du-segment" aria-pressed="false" onclick="navTo('v-ex')">Упражнения</button>
       <button class="du-segment on" aria-pressed="true" onclick="navTo('v-comps')">Комплексы</button>
-      <button class="du-segment" aria-pressed="false" onclick="navTo('v-front')">Программы</button>
+      <button class="du-segment" aria-pressed="false" onclick="navTo('v-front')">Элементы</button>
     </div>
     <div class="search">
       <span class="search-icon"><img class="du19-brand-icon" src="assets/du19_search.png" alt="" aria-hidden="true"></span>
@@ -1448,15 +1447,15 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
   </section>
 
   <section class="view" id="v-front">
-    <div class="page-kicker plan-kicker"><div><h2>Библиотека</h2><small>Упражнения, комплексы и программы</small></div></div>
+    <div class="page-kicker plan-kicker"><div><h2>Библиотека</h2><small>Упражнения, комплексы и пути освоения навыков</small></div></div>
     <div class="du-segments" aria-label="Библиотека">
       <button class="du-segment" aria-pressed="false" onclick="navTo('v-ex')">Упражнения</button>
       <button class="du-segment" aria-pressed="false" onclick="navTo('v-comps')">Комплексы</button>
-      <button class="du-segment on" aria-pressed="true" onclick="navTo('v-front')">Программы</button>
+      <button class="du-segment on" aria-pressed="true" onclick="navTo('v-front')">Элементы</button>
     </div>
-    <div class="card du-front-library-intro"><b>Путь к переднему вису</b><p>Пять последовательных ступеней, упражнения и критерии перехода. Выбери ступень, чтобы открыть таймер для нужной позиции.</p></div>
+    <div class="card du-front-library-intro"><b>Элементы и программы</b><p>Пошаговые планы освоения элементов. Выбери элемент, чтобы открыть его этапы, упражнения, критерии перехода и таймер.</p></div>
 <div class="du-front-program" id="duFrontPanel">
-  <div class="du-front-head"><div><div class="du-front-kicker">НАВЫКОВОЕ ДЕРЕВО</div><h2>Передний вис</h2><p>Пять ступеней освоения · упражнения и критерии перехода</p></div><div class="du-front-level" id="duFrontLevel">1/5</div></div>
+  <div class="du-front-head"><div><div class="du-front-kicker">ПРОГРЕССИЯ ЭЛЕМЕНТА</div><h2>Передний вис</h2><p>Пять ступеней освоения · упражнения и критерии перехода</p></div><div class="du-front-level" id="duFrontLevel">1/5</div></div>
   <div class="du-front-overview"><div><b id="duFrontStageTitle">Базовая подготовка</b><small id="duFrontStageHint">Начни с контроля лопаток и положения корпуса.</small></div><div class="du-front-progress"><i id="duFrontProgressBar"></i></div></div>
   <div class="du-front-tree" id="duFrontTree"></div>
 
@@ -1483,8 +1482,6 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
         </div>
       </div>
     </div>
-    <button class="du-front-entry" type="button" onclick="duOpenFrontLever()"><span class="du-front-entry-mark">ДУ</span><span><b>Путь к переднему вису</b><small id="duFrontEntryMeta">5 ступеней · программа в библиотеке</small></span><span class="du-front-arrow">›</span></button>
-
     <div class="du-segments" id="statMenu" aria-label="Разделы прогресса">
       <button class="du-segment" data-stat-group="char" onclick="switchStatTab(this)" data-tab="char">ДаВинчи</button>
       <button class="du-segment" data-stat-group="results" onclick="switchStatTab(this)" data-tab="progress">Результаты</button>
@@ -1612,6 +1609,12 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
         <button class="btn" onclick="exportExerciseLibrary()">Скачать базу</button>
       </div>
       <p class="note">Обновляй базу отдельным JSON-файлом. Загруженная база сохраняется в этом браузере, если доступно сохранение.</p>
+    </div>
+
+    <div class="card du-storage-card">
+      <div class="card-title"><div class="card-title-left">Место для пользовательских данных</div><button class="btn btn-sm" type="button" onclick="duUpdateStorageHealth()">Обновить</button></div>
+      <div id="duStorageHealth" class="du-storage-health" aria-live="polite">Подсчитываю объём…</div>
+      <p class="note">Лимит зависит от браузера и устройства. Фото ужимаются, видео занимают больше места. При предупреждении скачай резервную копию.</p>
     </div>
 
     <div class="card">
@@ -2083,7 +2086,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
   </div>
 </div>
 
-<div class="modal-overlay" id="m-fuji-detail"><div class="modal"><h3 id="fujiDetailTitle"></h3><div id="fujiDetailList"></div><button class="btn btn-primary btn-full" onclick="fujiLaunch('normal')">▶ Обычная тренировка</button><label class="field-label" style="margin-top:12px">Цель: повторы или круги</label><input class="field-input" id="fujiTarget" type="number" min="1" value="100"><div class="btn-row"><button class="btn" onclick="fujiLaunch('reps')">На количество</button><button class="btn" onclick="fujiLaunch('rounds')">На круги</button></div><div class="btn-row"><button class="btn" onclick="closeModal('m-fuji-detail');openCompModal(fujiSelected)">Изменить</button><button class="btn" onclick="delCompFromTab(fujiSelected);closeModal('m-fuji-detail')">Удалить</button></div><button class="modal-close" onclick="closeModal('m-fuji-detail')">Закрыть</button></div></div><script src="assets/script-ea339fa1dd752f99.js?v=23.9.47"></script><script src="assets/redline-icons.js?v=3"></script>
+<div class="modal-overlay" id="m-fuji-detail"><div class="modal"><h3 id="fujiDetailTitle"></h3><div id="fujiDetailList"></div><button class="btn btn-primary btn-full" onclick="fujiLaunch('normal')">▶ Обычная тренировка</button><label class="field-label" style="margin-top:12px">Цель: повторы или круги</label><input class="field-input" id="fujiTarget" type="number" min="1" value="100"><div class="btn-row"><button class="btn" onclick="fujiLaunch('reps')">На количество</button><button class="btn" onclick="fujiLaunch('rounds')">На круги</button></div><div class="btn-row"><button class="btn" onclick="closeModal('m-fuji-detail');openCompModal(fujiSelected)">Изменить</button><button class="btn" onclick="delCompFromTab(fujiSelected);closeModal('m-fuji-detail')">Удалить</button></div><button class="modal-close" onclick="closeModal('m-fuji-detail')">Закрыть</button></div></div><script src="assets/script-ea339fa1dd752f99.js?v=23.9.52"></script><script src="assets/redline-icons.js?v=3"></script>
 <style id="du-redline-icon-art">.picker-tile .pt-emoji{background:linear-gradient(145deg,#191b20,#090a0d)!important;box-shadow:inset 0 0 0 1px #e9edf026,0 4px 12px #0005!important;border:1px solid #e8ebf016;border-radius:14px!important}.picker-tile:has(.du-redline-icon):hover .pt-emoji,.picker-tile.on .pt-emoji{border-color:#f1264370!important;box-shadow:inset 0 0 0 1px #f1264355,0 0 14px #f1264320!important}.du-redline-icon{display:block;color:#f1f3f6;overflow:visible}.du-redline-icon.du-redline-zone{width:42px;height:42px}.du-redline-icon.du-redline-gear,.du-redline-icon.du-redline-skill{width:34px;height:34px}.skill-name .du-redline-icon,.sub-name .du-redline-icon{width:30px!important;height:30px!important;flex:0 0 30px!important}.ex-tags .du-redline-icon{width:30px!important;height:30px!important;flex:0 0 30px!important}.du-atlas-symbol .du-redline-icon{width:38px;height:38px}@media(max-width:400px){.du-redline-icon.du-redline-zone{width:38px;height:38px}}.du-redline-photo{display:block;object-fit:cover;border-radius:8px}.du-redline-photo.du-redline-zones{width:42px;height:42px}.du-redline-photo.du-redline-gears,.du-redline-photo.du-redline-skills{width:34px;height:34px}.skill-name .du-redline-photo,.sub-name .du-redline-photo{width:30px!important;height:30px!important;flex:0 0 30px!important}.ex-tags .du-redline-photo{width:30px!important;height:30px!important;flex:0 0 30px!important}.du-atlas-symbol .du-redline-photo{width:38px;height:38px}.du-redline-photo{display:block;object-fit:cover;border-radius:8px}.du-redline-photo.du-redline-zones{width:42px;height:42px}.du-redline-photo.du-redline-gears,.du-redline-photo.du-redline-skills{width:34px;height:34px}.skill-name .du-redline-photo,.sub-name .du-redline-photo{width:30px!important;height:30px!important;flex:0 0 30px!important}.ex-tags .du-redline-photo{width:30px!important;height:30px!important;flex:0 0 30px!important}.du-atlas-symbol .du-redline-photo{width:38px;height:38px}</style>
 <script>
 /* ==================== КОНСТАНТЫ ПРИЛОЖЕНИЯ ==================== */
@@ -2185,7 +2188,7 @@ function rankForLevel(l){ let r = RANKS[0]; for(const x of RANKS) if(l >= x.min)
 
 const store = {
   get(k, d){ try{ const v = localStorage.getItem('as2_'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem('as2_'+k, JSON.stringify(v)); }catch(e){ console.error(e); if(typeof toast==='function') toast('Не удалось сохранить данные. Проверь свободное место и сделай резервную копию.'); } }
+  set(k, v){ try{ localStorage.setItem('as2_'+k, JSON.stringify(v)); return true; }catch(e){ console.error(e); if(typeof toast==='function') toast('Не удалось сохранить данные. Освободи место и скачай резервную копию.'); return false; } }
 };
 
 let zones = store.get('zones', DEFAULT_ZONES);
@@ -2793,7 +2796,7 @@ function isTrainDone(date, tr){
   const key = isoDate(date);
   return !!(completions[key] && completions[key][tr.id] && completions[key][tr.id].done);
 }
-function setTrainDone(date, trId, done, xpAwarded, exercisesSnapshot, elapsedSeconds, actualStartedAt){
+function setTrainDone(date, trId, done, xpAwarded, exercisesSnapshot, elapsedSeconds, actualStartedAt, actualEndedAt){
   const key = isoDate(date);
   if(!completions[key]) completions[key] = {};
   if(done){
@@ -2803,7 +2806,8 @@ function setTrainDone(date, trId, done, xpAwarded, exercisesSnapshot, elapsedSec
       xpSystem: 20,
       exercises: exercisesSnapshot || null,
       ...(Number.isFinite(elapsedSeconds) ? {elapsedSeconds} : {}),
-      ...(Number.isFinite(actualStartedAt) ? {actualStartedAt:new Date(actualStartedAt).toISOString()} : {})
+      ...(Number.isFinite(actualStartedAt) ? {actualStartedAt:new Date(actualStartedAt).toISOString()} : {}),
+      ...(Number.isFinite(actualEndedAt) ? {actualEndedAt:new Date(actualEndedAt).toISOString()} : {})
     };
   } else {
     delete completions[key][trId];
@@ -2850,6 +2854,11 @@ function renderTrainings(){
   const displayStartTime = tr => {
     const stamp = completions[isoDate(selectedDate)]?.[tr.id]?.actualStartedAt;
     if(stamp){const d=new Date(stamp);if(!Number.isNaN(d.getTime()))return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});}
+    return String(getEffectiveTrain(tr,selectedDate)?.time||'00:00');
+  };
+  const displayTimeRange = tr => {
+    const c=completions[isoDate(selectedDate)]?.[tr.id],start=c?.actualStartedAt,end=c?.actualEndedAt;
+    if(start){const a=new Date(start),b=end?new Date(end):null;const fmt=d=>Number.isNaN(d.getTime())?'':d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return fmt(a)+(b&&!Number.isNaN(b.getTime())?'–'+fmt(b):' · в процессе');}
     return String(getEffectiveTrain(tr,selectedDate)?.time||'00:00');
   };
   const list = getTrainsForDate(selectedDate).sort((a,b) => displayStartTime(a).localeCompare(displayStartTime(b)));
@@ -2909,7 +2918,7 @@ function renderTrainings(){
       : '';
     return '<div class="training-card">'+
       '<div class="training-head" onclick="toggleTrainBody(this)">'+
-        '<div class="training-time">'+displayStartTime(tr)+'</div>'+
+        '<div class="training-time">'+displayTimeRange(tr)+'</div>'+
         '<div class="training-info"><div class="training-name">'+escapeHtml(tr.name)+'</div><div class="training-meta"><span>'+exs.length+' упр · '+Math.round((done ? Number(completion.xpAwarded)||0 : xp)*100)/100+' XP'+recordedTime+'</span>'+periodInfo+'</div>'+(function(){const parts=[];if(du24Rounds>0)parts.push(du24Rounds+' кругов');if(du24Total!==null)parts.push(du24Total+' повт.');const standalone=done&&exs.length===1&&exs[0].type!=='rounds',seconds=standalone?(Number(completion.elapsedSeconds)||Number(completion.exercises?.[0]?.time)||0):0;if(seconds>0)parts.push(formatWorkoutTime(seconds));return parts.length?'<div class="du24-total">'+parts.join(' · ')+'</div>':'';})()+'</div>'+ 
         '<div class="training-actions">'+actionsHtml+'</div>'+
       '</div>'+
@@ -3263,13 +3272,17 @@ function saveEx(){
     desc: document.getElementById('exDesc').value.trim(),
     twoSides
   };
+  const nextExercises=exercises.slice();
   if(editingExId){
-    const i = exercises.findIndex(x => x.id === editingExId);
-    if(i >= 0) exercises[i] = {...exercises[i], ...exData};
-  } else exercises.push(exData);
-  store.set('exercises', exercises);
+    const i = nextExercises.findIndex(x => x.id === editingExId);
+    if(i >= 0) nextExercises[i] = {...nextExercises[i], ...exData};
+    else nextExercises.push(exData);
+  } else nextExercises.push(exData);
+  if(!store.set('exercises', nextExercises)) return;
+  exercises=nextExercises;
   closeModal('m-ex');
   renderEx(); renderChips(); renderStats();
+  window.duUpdateStorageHealth?.();
   toast(editingExId ? 'Обновлено' : 'Добавлено');
   editingExId = null;
 }
@@ -4450,7 +4463,7 @@ function renderSkillXp(){
   }).join('');
 }
 </script>
-<script src="assets/script-0bec12f0115c5ec9.js?v=23.9.47"></script>
+<script src="assets/script-0bec12f0115c5ec9.js?v=23.9.52"></script>
 <script>
 (function(){
  const icon=(path)=>'<svg class="dv-icon" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
@@ -4791,7 +4804,7 @@ function renderDU2384Atlas(e){
  renderExMediaGrid=function(){previousRender();const e=exercises.find(x=>x.id===editingExId);const g=document.getElementById('exMediaGrid');if(g&&e&&specs[e.id])g.style.maxHeight='90px';else if(g)g.style.maxHeight='';};
 })();
 </script>
-<script src="assets/script-8ca271dcc3f39e11.js?v=23.9.47"></script>
+<script src="assets/script-8ca271dcc3f39e11.js?v=23.9.52"></script>
 <style id="du-manual-duration-style">
 .du-manual-duration{margin:10px 0 2px;padding:10px 12px;border:1px solid rgba(179,140,255,.25);border-radius:12px;background:rgba(151,111,225,.07);display:flex;align-items:center;justify-content:space-between;gap:10px}
 .du-manual-duration span{font-size:12px;color:var(--mut,#b9aecb)}
@@ -5167,7 +5180,7 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
 }
 @media(max-width:380px){nav.nav-bottom .du-brand-nav{flex-basis:24px!important;width:24px!important;height:24px!important}}
 </style>
-<script id="du-v23942-version-label">(()=>{const v='v23.9.47',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.47');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
+<script id="du-v23942-version-label">(()=>{const v='v23.9.52',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.52');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
 
 
 <style id="du-v23940-front-lever">
@@ -5177,7 +5190,7 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
 #duFrontPanel .du-front-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 12px}.du-front-kicker{font-size:10px;font-weight:850;letter-spacing:.1em;color:var(--acc)}#duFrontPanel h2{font-size:25px;line-height:1.1;margin:3px 0}#duFrontPanel .du-front-head p{font-size:11px;color:var(--mut)}
 .du-front-level{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--grad);color:white;font-size:17px;font-weight:900;flex:none}
 .du-front-overview{padding:12px;border:1px solid var(--line);border-radius:15px;background:var(--card);margin-bottom:10px}.du-front-overview b,.du-front-overview small{display:block}.du-front-overview b{font-size:14px}.du-front-overview small{font-size:11px;color:var(--mut);margin-top:3px}.du-front-progress{height:5px;border-radius:99px;background:var(--line-soft);margin-top:9px;overflow:hidden}.du-front-progress i{display:block;height:100%;width:0;background:var(--grad);border-radius:99px;transition:width .25s}
-.du-front-tree{display:grid;gap:6px;margin-bottom:10px}.du-front-stage{width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:9px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt)}.du-front-stage.current{border-color:var(--acc);box-shadow:inset 3px 0 var(--acc)}.du-front-stage.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.du-front-stage.locked{opacity:.68}.du-front-stage-num{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:var(--card2);font-size:12px;font-weight:900;color:var(--acc)}.du-front-stage-body{min-width:0;flex:1}.du-front-stage-body b,.du-front-stage-body small{display:block}.du-front-stage-body b{font-size:12px}.du-front-stage-body small{font-size:10px;line-height:1.25;color:var(--mut);margin-top:2px}.du-front-stage-state{font-size:9px;font-weight:750;color:var(--mut);white-space:nowrap}.du-front-stage.done .du-front-stage-state{color:var(--ok)}.du-front-stage.current .du-front-stage-state{color:var(--acc)}
+.du-front-tree{display:grid;gap:7px;margin-bottom:10px}.du-front-stage{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt);overflow:hidden}.du-front-stage>summary{display:flex;align-items:center;gap:9px;text-align:left;padding:10px;cursor:pointer;list-style:none}.du-front-stage>summary::-webkit-details-marker{display:none}.du-front-stage.current{border-color:var(--acc);box-shadow:inset 3px 0 var(--acc)}.du-front-stage.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.du-front-stage.locked{opacity:.76}.du-front-stage-num{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:var(--card2);font-size:12px;font-weight:900;color:var(--acc)}.du-front-stage-body{min-width:0;flex:1}.du-front-stage-body b,.du-front-stage-body small{display:block}.du-front-stage-body b{font-size:12px}.du-front-stage-body small{font-size:10px;line-height:1.25;color:var(--mut);margin-top:2px}.du-front-stage-state{font-size:9px;font-weight:750;color:var(--mut);white-space:nowrap}.du-front-stage.done .du-front-stage-state{color:var(--ok)}.du-front-stage.current .du-front-stage-state{color:var(--acc)}.du-front-stage-state i{font-style:normal}.du-front-stage[open] .du-front-stage-state i{display:inline-block;transform:rotate(180deg)}.du-fl-stage-content{padding:0 8px 9px}.du-fl-gate{display:grid;gap:2px;padding:8px 10px;margin-bottom:7px;border-left:3px solid var(--acc);border-radius:9px;background:var(--card2);font-size:10px}.du-fl-gate span{color:var(--mut)}.du-fl-exercise{border:1px solid var(--line);border-radius:11px;background:var(--bg);margin:6px 0;overflow:hidden}.du-fl-exercise>summary{display:flex;align-items:center;gap:8px;padding:9px;cursor:pointer;list-style:none}.du-fl-exercise>summary::-webkit-details-marker{display:none}.du-fl-exnum{font-size:9px;font-weight:900;color:var(--acc);background:var(--card2);border-radius:7px;padding:5px}.du-fl-exname{font-size:11px;font-weight:750;flex:1}.du-fl-exchev{color:var(--acc);font-size:16px}.du-fl-exercise[open] .du-fl-exchev{transform:rotate(45deg)}.du-fl-exbody{padding:0 9px 10px}.du-fl-poster-link{display:block;text-decoration:none;color:var(--acc);font-size:10px;font-weight:750}.du-fl-poster-link img{display:block;width:100%;max-height:330px;object-fit:contain;object-position:top center;border:1px solid #9e233c;border-radius:9px;background:#101014}.du-fl-poster-link small{display:block;text-align:right;padding:3px 2px}.du-fl-technique{font-size:11px;line-height:1.45;margin:6px 0 8px}.du-fl-points{display:grid;grid-template-columns:1fr 1fr;gap:7px}.du-fl-points>div{padding:8px;border-radius:9px;background:var(--card2);font-size:10px;line-height:1.4}.du-fl-points b{font-size:10px}.du-fl-points ul{padding-left:14px;margin:4px 0 0}.du-fl-points li{margin:2px 0}.du-fl-errors{border-left:2px solid #d8223f}.du-fl-dose{display:block;color:var(--mut);font-size:9px;margin-top:7px}
 .du-front-timer-card{scroll-margin-top:80px}.du-front-phase{font-size:10px;padding:4px 8px;border-radius:99px;background:var(--card2);color:var(--acc);font-weight:800}.du-front-side-row{margin-top:8px}.du-front-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}.du-front-settings label{font-size:10px;font-weight:700;color:var(--mut)}.du-front-settings input{display:block;width:100%;min-width:0;margin-top:4px;padding:8px 6px;font-size:14px;text-align:center}.du-front-clock{font-size:clamp(42px,13vw,60px);font-weight:850;text-align:center;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.04em;margin:10px 0 4px;color:var(--acc)}.du-front-timer-note{font-size:11px;text-align:center;color:var(--mut);min-height:16px}.du-front-timer-actions{display:flex;gap:7px;margin-top:10px}.du-front-timer-actions .btn{flex:1;min-width:0}.du-front-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0}.du-front-stat{padding:10px 7px;border-radius:13px;background:var(--card);border:1px solid var(--line);text-align:center;min-width:0}.du-front-stat small,.du-front-stat b{display:block}.du-front-stat small{font-size:9px;color:var(--mut)}.du-front-stat b{font-size:16px;margin-top:3px;font-variant-numeric:tabular-nums}.du-front-record{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:11px}.du-front-record:last-child{border-bottom:0}.du-front-record b{font-size:12px;color:var(--acc);font-variant-numeric:tabular-nums}.du-front-history-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:11px}.du-front-history-row:last-child{border:0}.du-front-history-row b{color:var(--acc)}
 @media(max-width:760px){#duFrontPanel .card{padding:12px!important;margin-bottom:8px!important}.du-front-entry{margin-bottom:8px}.du-front-stage{padding:8px}.du-front-stage-state{font-size:8px}}
 </style>
@@ -5194,12 +5207,34 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
   {id:'straddle',name:'С разведёнными ногами',stage:4},
   {id:'full',name:'Полный передний вис',stage:5}
  ];
+ const atlas='assets/front-lever/';
+ const flExercise=(name,image,technique,keys,mistakes,dosage='3 подхода · 8–12 повторений или 10–20 сек')=>({name,image:atlas+image,technique,keys,mistakes,dosage});
  const stages=[
-  {name:'База',detail:'Активный вис, лопатки и Hollow body',items:'Активный вис · лопаточные подтягивания · Hollow body · подтягивания · подъём ног',gate:'Стартовая ступень'},
-  {name:'Tuck',detail:'Группировка и контроль таза',items:'Тяга на кольцах · тяга в группировке · подъём в группировку · негатив · tuck hold',gate:'Активный вис 15 сек + Hollow body 20 сек'},
-  {name:'Advanced tuck',detail:'Усложнённая группировка',items:'Усложнённая группировка',gate:'Tuck 15 сек'},
-  {name:'Односторонние формы',detail:'На одной ноге или с разведёнными ногами',items:'На одной ноге · straddle · вариант с опорой ног',gate:'Advanced tuck 15 сек'},
-  {name:'Полный передний вис',detail:'Прямая линия тела и удержание',items:'Полный передний вис',gate:'Одна нога по 10 сек с каждой стороны или straddle 10 сек'}
+  {name:'База',detail:'Активный вис, лопатки и Hollow body',gate:'Стартовая ступень',exercises:[
+   flExercise('Активный вис','active_hang.webp','Повисни на прямых руках и опусти плечи от ушей. Удерживай корпус собранным.',['Локти прямые','Шея длинная, плечи опущены','Без раскачки'],'Не сгибай локти; не проваливайся в плечах; не раскачивайся.','3 подхода · 15–30 сек'),
+   flExercise('Лопаточные подтягивания','scapular_pullups.webp','Из виса опускай плечи и своди лопатки, затем плавно возвращайся в исходное положение. Движение небольшое, локти прямые.',['Начинай лопатками','Держи локти прямыми','Двигайся без рывка'],'Не превращай движение в обычное подтягивание; не раскачивай корпус.','3 подхода · 6–10 повторений'),
+   flExercise('Hollow body','hollow_body.webp','Лёжа на спине прижми поясницу к полу. Подними плечи и ноги; подбери высоту ног так, чтобы поясница не отрывалась.',['Рёбра опущены','Поясница прижата','Напрягай ягодицы и пресс'],'Не прогибай поясницу; не задерживай дыхание.','3 подхода · 15–30 сек'),
+   flExercise('Подтягивания','pullups.webp','Подтягивайся к перекладине из контролируемого виса. Опускайся до прямых рук без падения и раскачки.',['Начни с активных плеч','Подбородок выше перекладины','Полный контролируемый спуск'],'Не дёргайся ногами; не бросайся вниз; прекрати подход при боли.','3 подхода · 4–8 повторений'),
+   flExercise('Подъём прямых ног в висе','hanging_leg_raise.webp','Из активного виса подними прямые ноги в комфортную амплитуду, затем медленно опусти.',['Плечи остаются активными','Не раскачивайся','Контролируй опускание'],'Не используй мах; не провисай в плечах; не теряй контроль поясницы.','3 подхода · 6–10 повторений')
+  ]},
+  {name:'Tuck',detail:'Группировка и контроль таза',gate:'Активный вис 15 сек + Hollow body 20 сек',exercises:[
+   flExercise('Тяга на кольцах','ring_row_redline.png','Держи тело прямой линией и подтягивай грудь к кольцам. Сложность регулируй наклоном корпуса.',['Корпус напряжён','Лопатки движутся контролируемо','Кольца закреплены надёжно'],'Не провисай тазом; не задирай плечи; не дёргай кольца.','3 подхода · 6–10 повторений'),
+   flExercise('Тяга в группировке','tuck_row_redline.png','Удерживая компактную группировку, подтяни корпус к перекладине небольшой амплитудой и медленно вернись.',['Подкрути таз','Плечи опущены','Работай без рывка'],'Не распускай группировку; не бросай плечи в нижней точке.','3 подхода · 4–8 повторений'),
+   flExercise('Подъём в группировку','tuck_raise_redline.png','Из активного виса подкрути таз и подними согнутые колени к груди. Опускай ноги подконтрольно.',['Сначала подкрути таз','Сохраняй активный вис','Останови раскачку'],'Не закидывай колени инерцией; не сгибай руки вместо подъёма таза.','3 подхода · 4–8 повторений'),
+   flExercise('Негатив в группировке','negative_tuck_redline.png','С безопасной опоры займи облегчённую горизонтальную группировку и медленно опустись в вис за 3–5 секунд.',['Спуск плавный','Плечи активны','Остановись до потери формы'],'Не падай в нижнюю точку; не продолжай при боли или потере контроля.','3 подхода · 3–5 повторений'),
+   flExercise('Передний вис в группировке','tuck_front_lever.webp','Из виса подтяни колени к груди и подними таз до горизонтального положения. Удерживай компактную форму.',['Колени близко к груди','Таз подкручен','Лопатки опущены'],'Не провисай поясницей; не поднимай подбородок; заверши подход при потере горизонтали.','3–5 подходов · 5–15 сек')
+  ]},
+  {name:'Advanced tuck',detail:'Усложнённая группировка',gate:'Tuck 15 сек',exercises:[
+   flExercise('Усложнённая группировка','advanced_tuck_redline.png','Из tuck понемногу отводи колени от груди и раскрывай угол в тазобедренных суставах. Выбери положение, в котором корпус остаётся горизонтальным.',['Увеличивай рычаг постепенно','Лопатки опущены','Рёбра собраны'],'Не распрямляй ноги резко; не допускай прогиба в пояснице.','3–5 подходов · 5–12 сек')
+  ]},
+  {name:'Односторонние формы',detail:'На одной ноге или с разведёнными ногами',gate:'Advanced tuck 15 сек',exercises:[
+   flExercise('Передний вис на одной ноге','one_leg_front_lever_redline.png','Удерживай корпус горизонтально: одна нога выпрямлена, вторая согнута. Выполни обе стороны отдельно.',['Таз ровный','Чередуй стороны','Удерживай плечи активными'],'Не разворачивай таз; не провисай на одной стороне; не задерживай дыхание.','3–4 подхода · 5–12 сек на сторону'),
+   flExercise('Передний вис straddle','straddle_front_lever_redline.png','Разведи прямые ноги в стороны и удерживай корпус горизонтально. Начни с умеренного разведения.',['Колени прямые','Носки вытянуты','Таз и плечи на одной линии'],'Не раскрывай ноги ценой прогиба; не сгибай колени.','3–4 подхода · 5–12 сек'),
+   flExercise('Передний вис с опорой ног','supported_front_lever.webp','Упрись пятками в устойчивую опору или используй подходящую резину. Уменьшай помощь постепенно, сохраняя линию тела.',['Опора только помогает','Корпус остаётся собранным','Двигайся без рывка'],'Не ставь опору на скользкую поверхность; не провисай в пояснице.','3 подхода · 10–20 сек')
+  ]},
+  {name:'Полный передний вис',detail:'Прямая линия тела и удержание',gate:'Одна нога по 10 сек с каждой стороны или straddle 10 сек',exercises:[
+   flExercise('Полный передний вис','full_front_lever_redline.png','Подними прямые ноги до горизонтали и удерживай тело прямой линией. Заверши удержание, как только форма начинает нарушаться.',['Колени прямые','Таз нейтрален, рёбра собраны','Плечи опущены, руки прямые'],'Не допускай прогиба или провисания таза; не сгибай руки; не продлевай удержание ценой техники.','3–5 подходов · 3–10 сек')
+  ]}
  ];
  let data=store.get(KEY,{sessions:[],awardedStages:[]});
  let run=null,handle=null;
@@ -5220,7 +5255,7 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
  function selectPosition(id){$('duFrontPosition').value=id;duFrontPositionChanged()}
  window.duFrontPositionChanged=()=>{$('duFrontSideRow').hidden=!positions.find(p=>p.id===$('duFrontPosition').value)?.side;duFrontRenderRecords()};
  function positionKey(){const id=$('duFrontPosition').value;return id==='oneLeg'?($('duFrontSide').value==='right'?'oneRight':'oneLeft'):id}
- function drawTree(){const r=records(),level=currentStage(r);$('duFrontLevel').textContent=level+'/5';const entryMeta=$('duFrontEntryMeta');if(entryMeta)entryMeta.textContent='Ступень '+level+' из 5 · личные рекорды';$('duFrontStageTitle').textContent=stages[level-1].name;$('duFrontStageHint').textContent=stages[level-1].detail;$('duFrontProgressBar').style.width=((level-1)/4*100)+'%';$('duFrontTree').innerHTML=stages.map((s,i)=>{const n=i+1,done=stageDone(n,r),state=done?'Выполнено':n===1||n<=level?'Доступно':'Закрыто';return '<button class="du-front-stage '+(done?'done':n===level?'current':'locked')+'" type="button" onclick="duFrontChooseStage('+n+')"><span class="du-front-stage-num">0'+n+'</span><span class="du-front-stage-body"><b>'+s.name+'</b><small>'+s.detail+'</small><small>'+s.items+'</small></span><span class="du-front-stage-state">'+state+'</span></button>'}).join('')}
+ function drawTree(){const r=records(),level=currentStage(r);$('duFrontLevel').textContent=level+'/5';const entryMeta=$('duFrontEntryMeta');if(entryMeta)entryMeta.textContent='Ступень '+level+' из 5 · личные рекорды';$('duFrontStageTitle').textContent=stages[level-1].name;$('duFrontStageHint').textContent=stages[level-1].detail;$('duFrontProgressBar').style.width=((level-1)/4*100)+'%';$('duFrontTree').innerHTML=stages.map((s,i)=>{const n=i+1,done=stageDone(n,r),state=done?'Выполнено':n===level?'Текущая':n<level?'Доступно':'Закрыто';const rows=s.exercises.map((e,j)=>'<details class="du-fl-exercise"><summary><span class="du-fl-exnum">'+String(j+1).padStart(2,'0')+'</span><span class="du-fl-exname">'+e.name+'</span><span class="du-fl-exchev">＋</span></summary><div class="du-fl-exbody"><a class="du-fl-poster-link" href="'+e.image+'" target="_blank" rel="noopener"><img loading="lazy" src="'+e.image+'" alt="Redline атлас: '+e.name+'"><small>Открыть плакат крупно ↗</small></a><p class="du-fl-technique"><b>Техника</b><br>'+e.technique+'</p><div class="du-fl-points"><div><b>Ключевые моменты</b><ul>'+e.keys.map(x=>'<li>'+x+'</li>').join('')+'</ul></div><div class="du-fl-errors"><b>Частые ошибки</b><ul>'+e.mistakes.split('; ').map(x=>'<li>'+x+'</li>').join('')+'</ul></div></div><small class="du-fl-dose">Ориентир: '+e.dosage+'</small></div></details>').join('');return '<details class="du-front-stage '+(done?'done':n===level?'current':n<level?'available':'locked')+'" '+(n===level?'open':'')+'><summary><span class="du-front-stage-num">0'+n+'</span><span class="du-front-stage-body"><b>'+s.name+'</b><small>'+s.detail+' · '+s.exercises.length+' упражнений</small></span><span class="du-front-stage-state">'+state+' <i>⌄</i></span></summary><div class="du-fl-stage-content"><div class="du-fl-gate"><b>Переход дальше</b><span>'+s.gate+'</span></div>'+rows+'</div></details>'}).join('')}
  window.duFrontChooseStage=n=>{const defaults={1:'activeHang',2:'tuck',3:'advanced',4:'oneLeg',5:'full'};selectPosition(defaults[n]||'activeHang');$('duFrontTimerNote').textContent=stages[n-1].gate+' · таймер сохраняет только чистое удержание.';$('duFrontTimerCard')?.scrollIntoView({behavior:'smooth',block:'center'})};
  window.duFrontRenderRecords=()=>{const r=records(),recordRows=positions.flatMap(p=>p.id==='oneLeg'?[{id:'oneLeft',name:'На одной ноге · левая'},{id:'oneRight',name:'На одной ноге · правая'}]:[{id:p.id,name:p.name}]);$('duFrontRecords').innerHTML=recordRows.map(p=>'<div class="du-front-record"><span>'+p.name+'</span><b>'+fmtLong(r[p.id]||0)+'</b></div>').join('');const total=(data.sessions||[]).reduce((a,s)=>a+(Number(s.totalSeconds)||0),0),sets=(data.sessions||[]).reduce((a,s)=>a+(s.holds||[]).length,0);$('duFrontTotalTime').textContent=fmtLong(total);$('duFrontSessions').textContent=(data.sessions||[]).length;$('duFrontTotalSets').textContent=sets;$('duFrontHistory').innerHTML=(data.sessions||[]).slice().reverse().slice(0,8).map(s=>'<div class="du-front-history-row"><span>'+new Date(s.date).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' · '+s.holds.length+' подхода</span><b>'+fmtLong(s.totalSeconds)+'</b></div>').join('')||'<p class="note">Сохранённых тренировок пока нет.</p>';drawTree()};
  window.duOpenFrontLever=()=>{statActiveTab='front';store.set('statActiveTab','front');applyStatTab();duFrontRenderRecords();window.scrollTo({top:0,behavior:'smooth'})};
@@ -5442,3 +5477,25 @@ nav.nav-bottom .du-brand-nav{display:block!important;object-fit:contain!importan
 <style id="du-template-tabs-style">.du-plan-tabs{margin:8px 0 12px}.du-plan-tabs .du-segment{display:flex;align-items:center;justify-content:center;gap:6px}.du-plan-tabs .badge-count{font-size:11px;padding:2px 7px}#duPlanTemplatesPane .exercise-item{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin:8px 0}#duPlanTemplatesPane .training-actions-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#duPlanTemplatesPane .training-actions-row button{flex:1;min-width:90px}#duPlanCalendarPane[hidden],#duPlanTemplatesPane[hidden]{display:none!important}</style>
 </body>
 </html>
+
+<style id="du-v23950-compact-ux">
+/* Home hold timer: compact inputs, predictable two-column actions. */
+.du-front-timer-card{padding:12px!important;margin-bottom:8px!important}.du-front-timer-card .card-title{margin-bottom:5px}.du-front-timer-card .field-label{margin:4px 0}.du-front-timer-card>.field-input{padding:9px 11px;min-height:42px}.du-front-settings{gap:6px;margin:7px 0}.du-front-settings input{padding:7px 5px!important;min-height:38px}.du-front-clock{margin:5px 0 2px;font-size:clamp(38px,11vw,52px)}.du-front-timer-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}.du-front-timer-actions .btn{min-height:42px;padding:8px 7px;font-size:12px;line-height:1.15}.du-front-timer-actions #duFrontStart{grid-column:1/-1}.du-front-side-row{margin-top:5px}
+/* Templates: keep cards readable while reducing repeated vertical padding. */
+#duPlanTemplatesPane>.card{padding:12px!important;margin-bottom:8px!important}#duPlanTemplatesPane .du-template-intro{margin:3px 0 8px;padding:7px 9px;border-left:2px solid var(--acc);font-size:11px;line-height:1.3}#duPlanTemplatesPane .exercise-item{padding:9px 10px!important;margin:6px 0!important;border-radius:12px}#duPlanTemplatesPane .ex-item-name{font-size:13px;line-height:1.2}#duPlanTemplatesPane .note{font-size:10px;line-height:1.25;margin:3px 0}#duPlanTemplatesPane .training-actions-row{gap:6px;margin-top:6px}#duPlanTemplatesPane .training-actions-row button{min-height:34px;padding:6px 8px;font-size:11px;line-height:1.15}#duPlanTemplatesPane>.card>.btn{min-height:40px;margin-top:6px}
+.training-time{white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums}
+</style>
+
+<style id="du-v23952-storage-polish">
+.du-storage-card .card-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.du-storage-health{font-size:13px;font-weight:750;line-height:1.45;padding:9px 10px;border-radius:11px;background:var(--card2);border:1px solid var(--line-soft)}.du-storage-health small{display:block;color:var(--mut);font-weight:500;margin-top:3px}.du-storage-health.warn{border-color:var(--acc);color:var(--acc)}
+</style>
+<script id="du-v23952-storage-health">
+window.duUpdateStorageHealth=function(){
+ const el=document.getElementById('duStorageHealth');if(!el)return;let bytes=0;
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||'',v=localStorage.getItem(k)||'';bytes+=(k.length+v.length)*2;}}catch(e){}
+ const mib=bytes/1048576,reference=5,percent=Math.min(100,Math.round(mib/reference*100)),count=Array.isArray(exercises)?exercises.length:0,media=Array.isArray(exercises)?exercises.reduce((n,x)=>n+(Array.isArray(x.media)?x.media.length:0),0):0;
+ el.classList.toggle('warn',mib>=3.5);el.innerHTML=(mib>=3.5?'Почти заполнено':'Сохранение доступно')+' · '+mib.toFixed(2)+' МБ по оценке'+
+ '<small>'+count+' упражнений · '+media+' файлов. Индикатор сравнивает объём с ориентиром 5 МБ; реальный лимит браузера может отличаться. '+(mib>=3.5?'Скачай резервную копию перед добавлением медиа.':'Для полной защиты регулярно скачивай резервную копию.')+'</small>';
+};
+window.duUpdateStorageHealth();
+</script>
