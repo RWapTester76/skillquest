@@ -1,0 +1,26 @@
+.ducat-collection{margin-bottom:13px}
+.ducat-head{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:14px;padding:12px;background:var(--card);margin-bottom:8px}
+.ducat-head h3,.ducat-detail-head h2{margin:2px 0 4px;line-height:1.16}
+.ducat-head p,.ducat-note{margin-top:5px}
+.ducat-eyebrow{font-size:10px;font-weight:850;letter-spacing:.08em;color:var(--acc)}
+.ducat-group{border:1px solid var(--line);border-radius:13px;background:var(--card);margin-bottom:9px}
+.ducat-group>summary,.ducat-stage>summary,.ducat-plan>summary{cursor:pointer;padding:9px 10px;font-weight:800;min-height:44px}
+.ducat-counter{float:right;color:var(--acc);font-variant-numeric:tabular-nums}
+.ducat-group-body{padding:0 6px 6px}
+.ducat-row{min-height:53px;display:grid;grid-template-columns:30px minmax(0,1fr) 12px;gap:8px;align-items:center;width:100%;padding:7px 8px;text-align:left;border-top:1px solid var(--line-soft);color:var(--txt)}
+.ducat-row:active{background:var(--card2)}
+.ducat-num{display:grid;place-items:center;min-height:30px;border-radius:8px;background:var(--card2);color:var(--acc);font-size:11px;font-weight:900}
+.ducat-line{min-width:0;overflow-wrap:anywhere;line-height:1.22}.ducat-line b,.ducat-line small{display:block}.ducat-line small{color:var(--mut);margin-top:4px;font-size:10px}.ducat-arrow{color:var(--acc);font-weight:900}
+.ducat-dialog{width:min(calc(100vw - 24px),34rem);max-height:calc(100dvh - 26px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--txt);margin:auto;overscroll-behavior:contain}
+.ducat-dialog::backdrop{background:#000b}.ducat-shell{padding:clamp(12px,4vw,22px)}
+.ducat-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ducat-close{width:44px;min-height:44px;flex-shrink:0}
+.ducat-tags{display:flex;flex-wrap:wrap;gap:4px;margin:9px 0}.ducat-tags span{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:11px;font-weight:750}
+.ducat-note,.ducat-field{font-size:13px;color:var(--txt-dim)}
+.ducat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.ducat-field{min-width:0}.ducat-field .field-input{width:100%;margin:4px 0 0;min-height:44px;font-size:16px;padding:7px 9px}
+.ducat-stats{color:var(--acc);font-weight:800;margin:8px 0}
+.ducat-actions,.ducat-plan{margin:7px 0 12px}.ducat-actions button{width:100%;min-height:46px}
+.ducat-plan,.ducat-stage{background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}.ducat-plan[open]{padding:0 9px 9px}
+.ducat-steps{padding:0 10px;margin:0;list-style:none}.ducat-steps li{display:flex;align-items:flex-start;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13px}.ducat-steps li:last-child{border:0}.ducat-steps small{display:block;color:var(--mut)}
+.ducat-dose{flex:0 0 min(41%,140px);color:var(--acc);font-size:12px;text-align:right}.ducat-source{display:inline-block;margin-top:12px;color:var(--acc);font-size:13px}.ducat-scheme h3{margin:8px 0 4px}
+.ducat-poster summary{cursor:pointer;font-size:13px;font-weight:760}.ducat-poster img{display:block;width:100%;max-height:700px;object-fit:contain;margin:7px 0;border-radius:12px}

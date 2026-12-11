@@ -1,0 +1,236 @@
+/* Redline workout catalog: native library, planner and history integration. */
+(() => {
+ 'use strict';
+ const list=window.duCatalogRecords||[], byId=new Map(list.map(p=>[p.id,p]));
+ const modes={native:'Ручные круги',rounds:'На круги',forTime:'На время',amrap:'AMRAP',emom:'EMOM',intervals:'Интервалы',strength:'Силовые подходы'};
+ const groups=['Гиревые программы и комплексы','Смешанные комплексы','Авторские ДУ','Бонус'];
+ const openGroups=new Set([groups[0]]);
+ const byEl=id=>document.getElementById(id);
+ const clean=s=>String(s||'').toLocaleLowerCase('ru').replace(/ё/g,'е');
+ const shortTime=s=>s%60 ? s+' с' : s/60+' мин';
+ const native=p=>p.mode==='native';
+ const gearIds=new Set(gears.map(x=>x.id));
+ const extra=(window.duCatalogGear||[]).filter(g=>!gearIds.has(g.id));
+ if(extra.length){gears=gears.concat(extra);store.set('gears',gears);}
+ function make(tag,cls='',str=''){const e=document.createElement(tag);e.className=cls;if(str)e.textContent=str;return e;}
+ function button(str,callback,cls='btn'){const b=make('button',cls,str);b.type='button';b.addEventListener('click',callback);return b;}
+ function planSpecs(p){
+  if(native(p))return '7 движений · штатный режим';
+  const bits=[];
+  if(p.repeatPattern&&p.seconds)bits.push(shortTime(p.seconds));
+  else if(p.mode==='emom')bits.push(`${p.rounds} × ${shortTime(p.intervalSeconds||60)}`);
+  else if(p.seconds)bits.push(shortTime(p.seconds));
+  else if(p.roundsSteps?.length)bits.push(p.roundsSteps.length+' этапов схемы');
+  else if(p.rounds)bits.push(p.rounds+' кр.');
+  if(p.restSeconds)bits.push('отдых '+shortTime(p.restSeconds));
+  return bits.join(' · ') || 'Секундомер';
+ }
+ function isMatch(p,q){return !q||clean([p.name,p.group,...p.gear,modes[p.mode],String(p.n).padStart(2,'0')].join(' ')).includes(q);}
+ function row(p){
+  const buttonEl=button('',()=>openCard(p.id),'ducat-row');
+  const no=make('span','ducat-num',p.n===51?'＋':String(p.n).padStart(2,'0'));
+  const line=make('span','ducat-line'), b=make('b','',p.name), meta=make('small','',modes[p.mode]+' · '+planSpecs(p));
+  line.append(b,meta);
+  const mark=make('span','ducat-arrow','›');mark.setAttribute('aria-hidden','true');
+  buttonEl.append(no,line,mark);
+  buttonEl.dataset.catalogId=p.id;
+  return buttonEl;
+ }
+ const oldRender=renderCompsTab;
+ renderCompsTab=function(){
+  const host=byEl('compsList'), q=clean(byEl('compSearchInput')?.value).trim();
+  if(!host)return;
+  // Preserve all legacy folders and covers; curated rows have a single separate home.
+  const snapshot=complexes;
+  try {complexes=snapshot.filter(c=>!byId.has(c.id));oldRender.apply(this,arguments);}
+  finally {complexes=snapshot;}
+  const regular=complexes.filter(c=>!byId.has(c.id)&&clean(c.name).includes(q)).length;
+  const matches=list.filter(p=>isMatch(p,q));
+  byEl('compsCount').textContent=String(regular+matches.length);
+  if(!matches.length)return;
+  if(!regular)host.replaceChildren();
+  const head=make('div','ducat-head');
+  head.append(make('div','ducat-eyebrow','DAVINCI REDLINE COLLECTION'),make('h3','','50 комплексов + «Николь»'),
+   make('p','note','Нагрузка, этапы и таймер уже настроены. В смешанных комплексах проверь список снарядов.'));
+  const block=make('div','ducat-collection');block.append(head);
+  for(const name of groups){
+   const entries=matches.filter(p=>p.group===name);if(!entries.length)continue;
+   const box=make('details','ducat-group');box.open=!!q||openGroups.has(name);
+   const summary=make('summary','',name), count=make('span','ducat-counter',String(entries.length));summary.append(count);box.append(summary);
+   const body=make('div','ducat-group-body');entries.forEach(p=>body.append(row(p)));box.append(body);
+   box.addEventListener('toggle',()=>{if(!q){if(box.open)openGroups.add(name);else openGroups.delete(name);}});block.append(box);
+  }
+  host.prepend(block);
+ };
+ function dose(x){
+  const metric=x.feet?`${x.feet} ft (${x.meters.toLocaleString('ru')} м)`:x.meters?`${x.meters.toLocaleString('ru')} м`:x.seconds?`${x.seconds} с`:x.maxReps?'по факту':x.reps!=null?x.reps+' повт.':'';
+  return [metric,x.side==='L'?'левая':x.side==='R'?'правая':'',x.restSeconds?'отдых '+shortTime(x.restSeconds):''].filter(Boolean).join(' · ');
+ }
+ function stepList(rows){
+  const ol=make('ol','ducat-steps');
+  for(const x of rows||[]){
+   const li=make('li'), body=make('div');
+   body.append(make('b','',x.name));
+   if(x.note)body.append(make('small','note',x.note));
+   li.append(body,make('span','ducat-dose',dose(x)));ol.append(li);
+  }
+  return ol;
+ }
+ function labelled(name,node){const label=make('label','ducat-field',name);label.append(node);return label;}
+ function selectOptions(entries){
+  const s=make('select','field-input');
+  entries.forEach(([val,label])=>{const o=make('option','',label);o.value=val;s.append(o);});return s;
+ }
+ function effective(p,opts={}){
+  const selected=p.presets?.[opts.preset||0];
+  const out={...p,...selected,prepSeconds:opts.prep??p.prepSeconds};
+  if(opts.rounds&&p.roundOptions?.includes(opts.rounds))out.rounds=opts.rounds;
+  if(opts.mins&&p.minuteOptions?.includes(opts.mins))out.seconds=opts.mins*60;
+  if(opts.weight>0)out.weight=opts.weight;
+  out.presetLabel=selected?.label||'';
+  return out;
+ }
+ function occupied(){
+  return window.duCatalogRunner.isActive()||!!execState||!!amrapRun||!!fujiRun||!!duPendingSave||byEl('execScreen')?.classList.contains('on');
+ }
+ function wrapResult(plan,planned){
+  const attempt=planned?.id||'ducat_session_'+uid();
+  return result=>{
+   if(!result.sets?.length)return false;
+   const start=new Date(result.startedAt||result.date), day=planned?.date||isoDate(start), date=localScheduleDate(day);
+   const time=String(start.getHours()).padStart(2,'0')+':'+String(start.getMinutes()).padStart(2,'0');
+   const xp=du20Xp(result.elapsedSeconds,date,attempt);
+   const oldHistory=store.get('fujiHistory',[]), saved=oldHistory.find(x=>x?.duCatalogAttempt===attempt);
+   if(saved&&completions[day]?.[attempt]?.done)return true;
+   const done=result.exerciseStats.map(e=>{
+    const matched=result.sets.filter(s=>s.exId===e.exId);
+    const gear=exercises.find(x=>x.id===e.exId)?.gears||[];
+    const weight=gear.some(x=>x==='kb'||x==='bb'||x==='ducat_gear_belt')?(plan.weight||0):0;
+    return {exId:e.exId,sets:e.sets,reps:e.reps,repsPerSet:matched.map(v=>v.reps),time:e.seconds,meters:e.meters,weight,weightPerSet:matched.map(()=>weight),twoSides:false};
+   });
+   const resultWithTags={...result,calendarId:attempt,calendarDate:day,duCatalogAttempt:attempt,preset:plan.presetLabel,weight:plan.weight||0,startedAt:result.startedAt||result.date};
+   const nextHistory=[resultWithTags,...oldHistory.filter(x=>x?.duCatalogAttempt!==attempt)];
+   const exists=trainings.some(t=>t.id===attempt);
+   const nextTrainings=exists?trainings:[...trainings,{id:attempt,name:plan.name,time,days:[date.getDay()],startDate:day,endDate:day,duCatalogId:plan.id,exercises:done}];
+   // Commit each key before mutating live state or awarding credit; roll back preceding writes on error.
+   if(!exists&&!store.set('trainings',nextTrainings))return false;
+   if(!store.set('fujiHistory',nextHistory)){
+    if(!exists)store.set('trainings',trainings);
+    return false;
+   }
+   if(!setTrainDone(date,attempt,true,xp,done,result.elapsedSeconds,Math.floor(start.getTime()),Date.parse(result.date),{0:result.rounds})){
+    store.set('fujiHistory',oldHistory);
+    if(!exists)store.set('trainings',trainings);
+    return false;
+   }
+   trainings=nextTrainings;
+   if(!saved)addXp(xp,plan.name,{exercises:done});
+   fujiHistoryRender();renderWeek();renderMonth();renderTrainings();renderStats();duRenderWorkoutDay();
+   toast('Тренировка сохранена');
+   return true;
+  };
+ }
+ function begin(p,opts={},planned=null){
+  if(occupied()){toast('Сначала заверши открытый таймер');return false;}
+  if(native(p)){oldDetail.call(null,p.id);return true;}
+  const plan=effective(p,opts);
+  return window.duCatalogStart(plan,{calendarId:planned?.id,calendarDate:planned?.date,onSave:wrapResult(plan,planned)});
+ }
+ function schedule(p,opts,key,time){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(key)||key<isoDate(new Date())||!/^\d{2}:\d{2}$/.test(time)){
+   toast('Укажи сегодняшнюю или будущую дату и время');return false;
+  }
+  const date=localScheduleDate(key), c=complexes.find(x=>x.id===p.id);
+  if(!c){toast('Подожди загрузку базы упражнений');return false;}
+  const next=[...trainings,{id:'ducat_plan_'+uid(),name:p.name,days:[date.getDay()],time,startDate:key,endDate:key,
+    exercises:structuredClone(c.exercises),duCatalogId:p.id,duCatalogOptions:opts}];
+  if(!store.set('trainings',next))return false;
+  trainings=next;
+  navTo('v-main');duSetPlanTab('calendar');selectDate(date);renderTrainings();renderWeek();renderMonth();renderStats();
+  toast('Комплекс добавлен в план');return true;
+ }
+ function openCard(id,focusPlan=false){
+  const p=byId.get(id);
+  if(!p)return;
+  if(native(p)){oldDetail.call(null,id);return;}
+  if(byEl('m-du-catalog'))return;
+  const d=make('dialog','ducat-dialog');d.id='m-du-catalog';d.setAttribute('aria-label',p.name);
+  const shell=make('div','ducat-shell'), head=make('header','ducat-detail-head'), intro=make('div'),
+    title=make('h2','',p.name), no=make('div','ducat-eyebrow','REDLINE / '+(p.n===51?'БОНУС':String(p.n).padStart(2,'0'))),
+    close=button('×',()=>d.close(),'btn ducat-close');
+  close.setAttribute('aria-label','Закрыть карточку');intro.append(no,title);head.append(intro,close);shell.append(head);
+  const badges=make('div','ducat-tags');
+  for(const x of [modes[p.mode],...(p.gear.length?p.gear:['Без снаряда'])])badges.append(make('span','',x));
+  shell.append(badges,make('p','ducat-note',p.note));
+  const options=make('div','ducat-grid'), prep=make('input','field-input'), weight=make('input','field-input');prep.type='number';prep.min='0';prep.max='180';prep.value='10';weight.type='number';weight.min='0';weight.max='999';weight.step='0.5';weight.placeholder='Не указан';
+  options.append(labelled('Подготовка, с',prep));
+  if(p.gear.includes('Гиря')||p.gear.includes('Две гири')||p.gear.includes('Штанга'))options.append(labelled('Вес снаряда, кг',weight));
+  let presets=null, minutes=null, rounds=null;
+  if(p.presets?.length) {presets=selectOptions(p.presets.map((x,i)=>[i,x.label]));options.append(labelled('Вариант программы',presets));}
+  if(p.roundOptions?.length){rounds=selectOptions(p.roundOptions.map(x=>[x,x+' кр.']));rounds.value=p.rounds;options.append(labelled('Круги / минуты в EMOM',rounds));}
+  if(p.minuteOptions?.length){minutes=selectOptions(p.minuteOptions.map(x=>[x,x+' мин']));minutes.value=p.seconds/60;options.append(labelled('Продолжительность',minutes));}
+  shell.append(options);
+  const opts=()=>({prep:Math.min(180,Math.max(0,Number(prep.value)||0)),weight:Math.min(999,Math.max(0,Number(weight.value)||0)),preset:Number(presets?.value||0),rounds:Number(rounds?.value||0),mins:Number(minutes?.value||0)});
+  const stats=make('p','ducat-stats'), scheme=make('div','ducat-scheme');
+  function preview(){
+   const current=effective(p,opts());
+   stats.textContent=planSpecs(current);scheme.replaceChildren();
+   if(current.preSteps?.length)scheme.append(make('h3','','Перед кругами'),stepList(current.preSteps));
+   if(current.roundsSteps?.length){
+    const same=current.roundsSteps.every(x=>JSON.stringify(x)===JSON.stringify(current.roundsSteps[0]));
+    if(same)scheme.append(make('h3','','В каждом круге'),stepList(current.steps));
+    else for(const [i,steps] of current.roundsSteps.entries()){
+     const box=make('details','ducat-stage');box.open=i===0;box.append(make('summary','',(current.mode==='strength'?'Этап ':'Круг ')+(i+1)),stepList(steps));scheme.append(box);
+    }
+   }else scheme.append(make('h3','',current.rounds===1?'Последовательность':'Упражнения по порядку'),stepList(current.steps));
+   if(current.postSteps?.length)scheme.append(make('h3','','После кругов'),stepList(current.postSteps));
+  }
+  [presets,minutes,rounds].filter(Boolean).forEach(e=>e.addEventListener('change',preview));
+  preview();
+  const actions=make('div','ducat-actions');
+  actions.append(button('▶ Запустить таймер',()=>{const v=opts();if(occupied()){toast('Сначала заверши открытый таймер');return;}d.close();begin(p,v);},'btn btn-primary'));
+  const schedulePanel=make('details','ducat-plan');schedulePanel.open=focusPlan;
+  const controls=make('div','ducat-grid'), date=make('input','field-input'), time=make('input','field-input');
+  date.type='date';date.value=date.min=isoDate(new Date());time.type='time';time.value='18:00';
+  controls.append(labelled('Дата',date),labelled('Время',time));
+  schedulePanel.append(make('summary','','Добавить в календарь'),controls,button('Запланировать',()=>{if(schedule(p,opts(),date.value,time.value))d.close();},'btn btn-full'));
+  shell.append(stats,actions,schedulePanel,scheme);
+  if(p.n===1){
+   const poster=make('details','ducat-poster'), img=make('img'), link=make('a');
+   img.loading='lazy';img.decoding='async';img.src='assets/catalog/minotaur-redline.png';img.alt='Плакат Redline: Минотавр, пять упражнений и лестница от 10 до 1';
+   link.href=img.src;link.target='_blank';link.rel='noopener noreferrer';link.append(img);
+   poster.append(make('summary','','Плакат Redline'),link);
+   shell.append(poster);
+  }
+
+  if(p.source){const a=make('a','ducat-source','Источник схемы ↗');a.href=p.source;a.target='_blank';a.rel='noopener noreferrer';shell.append(a);}
+  d.append(shell);d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
+ }
+ const oldDetail=fujiDetail;
+ fujiDetail=function(id){if(byId.has(id)&&!native(byId.get(id)))return openCard(id);return oldDetail.apply(this,arguments);};
+ const oldStart=startTrainExecution;
+ startTrainExecution=function(id){
+  const tr=trainings.find(t=>t.id===id), p=byId.get(tr?.duCatalogId);
+  if(!p){if(window.duCatalogRunner.isActive()){toast('Сначала заверши открытый таймер');return;}return oldStart.apply(this,arguments);}
+  if(isTrainDone(selectedDate,tr)||!isTrainScheduled(tr,selectedDate))return;
+  const date=isoDate(selectedDate);
+  if(date>isoDate(new Date())){toast('Будущую тренировку запустить нельзя');return;}
+  return begin(p,tr.duCatalogOptions,{id:tr.id,date});
+ };
+ const oldPick=pickComplex;
+ pickComplex=function(id){
+  if(byId.has(id)&&!native(byId.get(id))&&pickTarget==='train'){
+   closeModal('m-pick-comp');closeModal('m-train');openCard(id,true);return;
+  }
+  return oldPick.apply(this,arguments);
+ };
+ const oldSummary=fujiSummary;
+ fujiSummary=function(r){
+  const out=oldSummary.apply(this,arguments);
+  if(!r?.duCatalogAttempt)return out;
+  const details=[r.preset,r.weight>0?'Вес: '+r.weight+' кг':'',r.meters>0?'Дистанция: '+r.meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':''].filter(Boolean);
+  return details.length?'<p>'+escapeHtml(details.join(' · '))+'</p>'+out:out;
+ };
+ window.duCatalog=Object.freeze({list,byId,openCard,begin,effective});
+ renderCompsTab();
+})();
