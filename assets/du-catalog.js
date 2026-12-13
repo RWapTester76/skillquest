@@ -11,7 +11,7 @@
  const native=p=>p.mode==='native';
  const gearIds=new Set(gears.map(x=>x.id));
  const extra=(window.duCatalogGear||[]).filter(g=>!gearIds.has(g.id));
- if(extra.length){gears=gears.concat(extra);store.set('gears',gears);}
+ if(extra.length){gears=gears.concat(extra);store.set('gears',gears,true);}
  function make(tag,cls='',str=''){const e=document.createElement(tag);e.className=cls;if(str)e.textContent=str;return e;}
  function button(str,callback,cls='btn'){const b=make('button',cls,str);b.type='button';b.addEventListener('click',callback);return b;}
  const posterImages=Object.freeze({
@@ -163,9 +163,9 @@
    const resultWithTags={...result,calendarId:attempt,calendarDate:day,duCatalogAttempt:attempt,preset:plan.presetLabel,weight:plan.weight||0,startedAt:result.startedAt||result.date};
    const generatedPlan={id:attempt,name:plan.name,time,days:[date.getDay()],startDate:day,endDate:day,duCatalogId:plan.id,exercises:done};
    if(!await setTrainDone(date,attempt,true,xp,done,result.elapsedSeconds,Math.floor(start.getTime()),Date.parse(result.date),{0:result.rounds},{plan:generatedPlan,result:resultWithTags}))return false;
-   if(!saved)addXp(xp,plan.name,{exercises:done});
+   const xpSaved=saved||addXp(xp,plan.name,{exercises:done});
    fujiHistoryRender();renderWeek();renderMonth();renderTrainings();renderStats();duRenderWorkoutDay();
-   toast('Тренировка сохранена');
+   toast(xpSaved?'Тренировка сохранена':'Тренировка сохранена, детализация XP не сохранилась');
    return true;
   };
  }
