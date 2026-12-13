@@ -147,7 +147,7 @@
  }
  function wrapResult(plan,planned){
   const attempt=planned?.id||'ducat_session_'+uid();
-  return result=>{
+  return async result=>{
    if(!result.sets?.length)return false;
    const start=new Date(result.startedAt||result.date), day=planned?.date||isoDate(start), date=localScheduleDate(day);
    const time=String(start.getHours()).padStart(2,'0')+':'+String(start.getMinutes()).padStart(2,'0');
@@ -161,21 +161,8 @@
     return {exId:e.exId,sets:e.sets,reps:e.reps,repsPerSet:matched.map(v=>v.reps),time:e.seconds,meters:e.meters,weight,weightPerSet:matched.map(()=>weight),twoSides:false};
    });
    const resultWithTags={...result,calendarId:attempt,calendarDate:day,duCatalogAttempt:attempt,preset:plan.presetLabel,weight:plan.weight||0,startedAt:result.startedAt||result.date};
-   const nextHistory=[resultWithTags,...oldHistory.filter(x=>x?.duCatalogAttempt!==attempt)];
-   const exists=trainings.some(t=>t.id===attempt);
-   const nextTrainings=exists?trainings:[...trainings,{id:attempt,name:plan.name,time,days:[date.getDay()],startDate:day,endDate:day,duCatalogId:plan.id,exercises:done}];
-   // Commit each key before mutating live state or awarding credit; roll back preceding writes on error.
-   if(!exists&&!store.set('trainings',nextTrainings))return false;
-   if(!store.set('fujiHistory',nextHistory)){
-    if(!exists)store.set('trainings',trainings);
-    return false;
-   }
-   if(!setTrainDone(date,attempt,true,xp,done,result.elapsedSeconds,Math.floor(start.getTime()),Date.parse(result.date),{0:result.rounds})){
-    store.set('fujiHistory',oldHistory);
-    if(!exists)store.set('trainings',trainings);
-    return false;
-   }
-   trainings=nextTrainings;
+   const generatedPlan={id:attempt,name:plan.name,time,days:[date.getDay()],startDate:day,endDate:day,duCatalogId:plan.id,exercises:done};
+   if(!await setTrainDone(date,attempt,true,xp,done,result.elapsedSeconds,Math.floor(start.getTime()),Date.parse(result.date),{0:result.rounds},{plan:generatedPlan,result:resultWithTags}))return false;
    if(!saved)addXp(xp,plan.name,{exercises:done});
    fujiHistoryRender();renderWeek();renderMonth();renderTrainings();renderStats();duRenderWorkoutDay();
    toast('Тренировка сохранена');
@@ -188,16 +175,16 @@
   const plan=effective(p,opts);
   return window.duCatalogStart(plan,{calendarId:planned?.id,calendarDate:planned?.date,onSave:wrapResult(plan,planned)});
  }
- function schedule(p,opts,key,time){
+ async function schedule(p,opts,key,time){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(key)||key<isoDate(new Date())||!/^\d{2}:\d{2}$/.test(time)){
    toast('Укажи сегодняшнюю или будущую дату и время');return false;
   }
   const date=localScheduleDate(key), c=complexes.find(x=>x.id===p.id);
   if(!c){toast('Подожди загрузку базы упражнений');return false;}
-  const next=[...trainings,{id:'ducat_plan_'+uid(),name:p.name,days:[date.getDay()],time,startDate:key,endDate:key,
-    exercises:structuredClone(c.exercises),duCatalogId:p.id,duCatalogOptions:opts}];
-  if(!store.set('trainings',next))return false;
-  trainings=next;
+  const plan={id:'ducat_plan_'+uid(),name:p.name,days:[date.getDay()],time,startDate:key,endDate:key,
+    exercises:structuredClone(c.exercises),duCatalogId:p.id,duCatalogOptions:opts};
+  const result=await duUpdateTrainings(current=>[...current,plan]);
+  if(!result.ok)return false;
   navTo('v-main');duSetPlanTab('calendar');selectDate(date);renderTrainings();renderWeek();renderMonth();renderStats();
   toast('Комплекс добавлен в план');return true;
  }
@@ -254,7 +241,7 @@
   const controls=make('div','ducat-grid'), date=make('input','field-input'), time=make('input','field-input');
   date.type='date';date.value=date.min=isoDate(new Date());time.type='time';time.value='18:00';
   controls.append(labelled('Дата',date),labelled('Время',time));
-  schedulePanel.append(make('summary','','Добавить в календарь'),controls,button('Запланировать',()=>{if(schedule(p,opts(),date.value,time.value))d.close();},'btn btn-full'));
+  schedulePanel.append(make('summary','','Добавить в календарь'),controls,button('Запланировать',async e=>{const btn=e.currentTarget;if(btn.disabled)return;btn.disabled=true;try{if(await schedule(p,opts(),date.value,time.value))d.close();}finally{btn.disabled=false;}},'btn btn-full'));
   shell.append(actions,sheet,schedulePanel);
 
   if(p.source){const a=make('a','ducat-source','Источник схемы ↗');a.href=p.source;a.target='_blank';a.rel='noopener noreferrer';shell.append(a);}

@@ -1,18 +1,28 @@
 
 /* ==================== toggleTrain (async + askPrompt) ==================== */
+let duManualSaveInFlight=false;
 async function toggleTrain(trainId){
+  const date=new Date(selectedDate);
+  if(duManualSaveInFlight)return;
+  duManualSaveInFlight=true;
+  try{
+    if(!await duRefreshCalendarHistory()){toast('Не удалось открыть историю тренировок');return;}
+    await duToggleTrainForDate(trainId,date);
+  }finally{duManualSaveInFlight=false;}
+}
+async function duToggleTrainForDate(trainId,date){
   const tr = trainings.find(t => t.id === trainId);
-  if(!tr || !isTrainScheduled(tr, selectedDate)) return;
-  if(isoDate(selectedDate) > isoDate(TODAY)){ toast('🔒 Будущую тренировку отметить нельзя'); return; }
-  const key = isoDate(selectedDate);
-  const wasDone = isTrainDone(selectedDate, tr);
+  if(!tr || !isTrainScheduled(tr, date)) return;
+  if(isoDate(date) > isoDate(TODAY)){ toast('🔒 Будущую тренировку отметить нельзя'); return; }
+  const key = isoDate(date);
+  const wasDone = isTrainDone(date, tr);
   if(wasDone){
     const c = completions[key] && completions[key][tr.id];
     const xpA = c?.xpSystem===20 ? c.xpAwarded : 0;
-    if(!setTrainDone(selectedDate, tr.id, false)) return;
+    if(!await setTrainDone(date, tr.id, false)) return;
     if(xpA > 0) removeXp(xpA, tr.name, {exercises:c?.exercises || tr.exercises});
   } else {
-    const eff = getEffectiveTrain(tr, selectedDate);
+    const eff = getEffectiveTrain(tr, date);
     const exs = eff.exercises || [];
     let xp = calcTrainXp(tr, eff);
     const roundsInfo = {};
@@ -21,6 +31,7 @@ async function toggleTrain(trainId){
       const e = exs[idx];
       if(e.type === 'rounds'){
         const v = await askPrompt('🔁 «'+e.name+'»\nСколько кругов выполнили?', '0');
+        if(v===null)return;
         const r = parseInt(v, 10) || 0;
         roundsInfo[idx] = r;
         xp += xpForOneRound(e) * r;
@@ -57,17 +68,11 @@ async function toggleTrain(trainId){
       }
     }
     xp = 0;
-    if(!setTrainDone(selectedDate, tr.id, true, xp, JSON.parse(JSON.stringify(actualExs)), undefined, undefined, undefined, roundsInfo)) return;
+    if(!await setTrainDone(date, tr.id, true, xp, JSON.parse(JSON.stringify(actualExs)), undefined, undefined, undefined, roundsInfo,{trackRecords:true})) return;
     if(xp > 0) addXp(xp, tr.name, {exercises:actualExs});
-    const regularExs = actualExs.filter(e => e.type !== 'rounds');
-    const newPRs = checkNewPRs(regularExs, key);
-    if(newPRs.length > 0){
-      setTimeout(() => {
-        newPRs.forEach((pr, i) => setTimeout(() => prFly(pr.exName, pr.display), i * 800));
-      }, 500);
-    }
   }
   renderTrainings(); renderWeek(); renderMonth(); renderStats();
+  toast(wasDone ? 'Отметка снята' : 'Тренировка отмечена');
 }
 
 /* ==================== ВЫПОЛНЕНИЕ ==================== */
@@ -849,7 +854,14 @@ function finishExecution(at = Date.now()){
     '<button class="btn btn-full" style="margin-top:8px;padding:12px" onclick="closeExecScreen()">Отмена</button>';
 }
 
-function confirmFinishExecution(xp){
+async function confirmFinishExecution(xp){
+  const state=execState;
+  if(!state||state.duSaving)return;
+  state.duSaving=true;
+  try { await duCommitFinishedExecution(xp); }
+  finally { state.duSaving=false; }
+}
+async function duCommitFinishedExecution(xp){
   if(!execState?.summary || execState.saved) return;
   const tr = execState.sessionPlan || trainings.find(t => t.id === execState.trainId);
   if(!tr || !execState.completed.length){ closeExecScreen(); return; }
@@ -878,21 +890,12 @@ function confirmFinishExecution(xp){
     };
   });
 
-  if(!setTrainDone(date, tr.id, true, xp, JSON.parse(JSON.stringify(actualExs)), execState.elapsedSeconds, workoutClock?.startedAt)) return;
+  const result={...fujiNormalResult(),calendarId:tr.id,calendarDate:isoDate(date)};
+  const old=liveRecords();
+  if(!await setTrainDone(date, tr.id, true, xp, JSON.parse(JSON.stringify(actualExs)), execState.elapsedSeconds, workoutClock?.startedAt,undefined,undefined,{plan:execState.sessionPlan,result,trackRecords:true})) return;
   execState.saved = true;
-  if(execState.sessionPlan && !trainings.some(plan => plan.id === tr.id)){
-    trainings.push(tr);
-    store.set('trainings', trainings);
-  }
-  fujiSaveResult({...fujiNormalResult(),calendarId:tr.id,calendarDate:isoDate(date)});
+  duAfterFujiSave(result,old);
   addXp(xp, tr.name, {exercises:actualExs});
-  const regularExs = actualExs.filter(e => e.type !== 'rounds');
-  const newPRs = checkNewPRs(regularExs, dateKey);
-  if(newPRs.length > 0){
-    setTimeout(() => {
-      newPRs.forEach((pr, i) => setTimeout(() => prFly(pr.exName, pr.display), i * 800));
-    }, 300);
-  }
   renderWeek(); renderMonth(); renderTrainings(); renderStats();
   closeExecScreen();
   execState = null;
@@ -925,7 +928,8 @@ function buildDB(){
     themeId, themeMode, totalXp, xpLog, xpGears, xpZones, xpSkills, prs,
     starterInstalled, duHealth:duData(), dailyTasks:dailyState, duFrontLeverV1:store.get('duFrontLeverV1',null), fujiHistory:store.get('fujiHistory',[]), profile:{...profile}};
 }
-function exportDB(){
+async function exportDB(){
+  const fresh=await duRefreshCalendarHistory();
   const data = JSON.stringify(buildDB(), null, 2);
   const blob = new Blob([data], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -933,7 +937,7 @@ function exportDB(){
   a.href = url; a.download = 'du-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(()=>URL.revokeObjectURL(url), 1000);
-  toast('Файл скачан');
+  toast(fresh?'Файл скачан':'Файл скачан. Свежая история календаря недоступна.');
 }
 let pendingBackup = null;
 
@@ -956,26 +960,25 @@ function importDB(input){
   input.value = '';
 }
 
-function applyBackupChoice(mode){
+async function applyBackupChoice(mode){
   const data = pendingBackup?.data;
   pendingBackup = null;
   closeModal('m-import-choice');
   if(!data || !mode) return;
   if(mode === 'restore' && !confirm('Заменить текущие данные резервной копией?')) return;
   const merge = mode === 'merge';
+  if(!await duRefreshCalendarHistory()){toast('Не удалось открыть историю для импорта');return;}
+  let writeFailed=false;
+  const write=(key,value)=>{const saved=store.set(key,value);if(!saved)writeFailed=true;return saved;};
   try {
       if(data.duFrontLeverV1 && !window.duImportFrontLeverHistory(data.duFrontLeverV1,merge)) return;
       if(merge){
         if(Array.isArray(data.exercises)) exercises = exercises.concat(data.exercises.filter(x=>!exercises.some(y=>y.id===x.id)));
         if(Array.isArray(data.complexes)) complexes = complexes.concat(data.complexes.filter(x=>!complexes.some(y=>y.id===x.id)));
-        if(Array.isArray(data.trainings)) trainings = trainings.concat(data.trainings.filter(x=>!trainings.some(y=>y.id===x.id)));
         if(Array.isArray(data.weightLog)) weightLog = weightLog.concat(data.weightLog);
         if(Array.isArray(data.zones)) data.zones.forEach(z => { if(!zones.find(x => x.id === z.id)) zones.push(z); });
         if(Array.isArray(data.gears)) data.gears.forEach(g => { if(!gears.find(x => x.id === g.id)) gears.push(g); });
         if(Array.isArray(data.skills)) data.skills.forEach(s => { if(!skills.find(x => x.id === s.id)) skills.push(s); });
-        if(data.prs && typeof data.prs === 'object'){
-          Object.keys(data.prs).forEach(exId => { if(!prs[exId]) prs[exId] = data.prs[exId]; });
-        }
         if(data.measurements && typeof data.measurements === 'object'){
           Object.keys(data.measurements).forEach(k => {
             if(!measurements[k]) measurements[k] = data.measurements[k];
@@ -985,20 +988,18 @@ function applyBackupChoice(mode){
       } else {
         zones = data.zones||zones; gears = data.gears||gears; skills = data.skills||skills;
         exercises = data.exercises||[]; complexes = data.complexes||[];
-        trainings = data.trainings||[]; completions = data.completions||{};
         weightLog = data.weightLog||[];
         measurements = data.measurements||{};
         if(data.themeId) themeId = data.themeId;
         if(data.themeMode) themeMode = data.themeMode;
         totalXp = typeof data.totalXp === 'number' ? data.totalXp : 0;
         xpLog = data.xpLog||[]; xpGears = data.xpGears||{}; xpZones = data.xpZones||{}; xpSkills = data.xpSkills||{};
-        prs = data.prs || {};
         starterInstalled = data.starterInstalled || false;
         if(data.profile && typeof data.profile === 'object') profile = {...profile,...data.profile};
-        if(data.execTimerOptions && typeof data.execTimerOptions === 'object') store.set('execTimerOptions',data.execTimerOptions);
+        if(data.execTimerOptions && typeof data.execTimerOptions === 'object') write('execTimerOptions',data.execTimerOptions);
       }
-      if(!merge)store.set('duHealth',duNormalize(data.duHealth));
-      if(!merge||data.duRecovery){const clean={};for(const [k,v] of Object.entries(data.duRecovery||{})){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||typeof v!=='object')continue;const valid=x=>Number.isInteger(x)&&x>=1&&x<=5?x:null;clean[k]={energy:valid(v.energy),sleep:valid(v.sleep),fatigue:valid(v.fatigue)};}store.set('duRecovery',merge?{...clean,...du232Data()}:clean);}
+      if(!merge)write('duHealth',duNormalize(data.duHealth));
+      if(!merge||data.duRecovery){const clean={};for(const [k,v] of Object.entries(data.duRecovery||{})){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||typeof v!=='object')continue;const valid=x=>Number.isInteger(x)&&x>=1&&x<=5?x:null;clean[k]={energy:valid(v.energy),sleep:valid(v.sleep),fatigue:valid(v.fatigue)};}write('duRecovery',merge?{...clean,...du232Data()}:clean);}
       if(data.dailyTasks || !merge){
         const incoming=readDailyState(data.dailyTasks);
         const state=merge?structuredClone(dailyState):incoming;
@@ -1008,34 +1009,43 @@ function applyBackupChoice(mode){
         }
         persistDailyState(state);
       }
-      store.set('zones', zones); store.set('gears', gears); store.set('skills', skills);
-      const incomingHistory = Array.isArray(data.fujiHistory) ? data.fujiHistory : [];
-      if(!merge){
-        store.set('fujiHistory',incomingHistory);
-      }else if(incomingHistory.length){
-        const combined = new Map();
-        for(const result of [...store.get('fujiHistory',[]),...incomingHistory]){
-          if(result && typeof result.name === 'string') combined.set(JSON.stringify(result),result);
-        }
-        store.set('fujiHistory',[...combined.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date))));
-      }
-      store.set('exercises', exercises); store.set('complexes', complexes);
-      store.set('trainings', trainings); store.set('completions', completions);
-      store.set('weightLog', weightLog);
-      store.set('measurements', measurements);
-      store.set('themeId', themeId); store.set('themeMode', themeMode);
-      store.set('totalXp', totalXp); store.set('xpLog', xpLog);
-      store.set('xpGears', xpGears); store.set('xpZones', xpZones); store.set('xpSkills', xpSkills);
-      store.set('prs', prs); store.set('starterInstalled', starterInstalled);
+      write('zones', zones); write('gears', gears); write('skills', skills);
+      write('exercises', exercises); write('complexes', complexes);
+      write('weightLog', weightLog);
+      write('measurements', measurements);
+      write('themeId', themeId); write('themeMode', themeMode);
+      write('totalXp', totalXp); write('xpLog', xpLog);
+      write('xpGears', xpGears); write('xpZones', xpZones); write('xpSkills', xpSkills);
+      write('starterInstalled', starterInstalled);
       weightLog.sort((a,b) => a.date.localeCompare(b.date));
       if(weightLog.length > 0) profile.weight = weightLog[weightLog.length - 1].value;
-      store.set('weightLog',weightLog);
-      store.set('profile',profile);
+      write('weightLog',weightLog);
+      write('profile',profile);
+      if(writeFailed){toast('Импорт выполнен частично. История тренировок не заменена.');return;}
+      const imported=await duMutateCalendar(state=>{
+        const incomingHistory=Array.isArray(data.fujiHistory)?data.fujiHistory:[];
+        if(!merge)return {trainings:data.trainings||[],completions:data.completions||{},fujiHistory:incomingHistory,prs:data.prs||{}};
+        const combined = new Map();
+        for(const result of [...state.fujiHistory,...incomingHistory]){
+          if(result && typeof result.name==='string')combined.set(JSON.stringify(result),result);
+        }
+        const history={...state.completions};
+        if(data.completions&&typeof data.completions==='object'&&!Array.isArray(data.completions)){
+          for(const [date,records] of Object.entries(data.completions)){
+            if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!records||typeof records!=='object'||Array.isArray(records))continue;
+            history[date]={...records,...state.completions[date]};
+          }
+        }
+        const plans=Array.isArray(data.trainings)?state.trainings.concat(data.trainings.filter(x=>!state.trainings.some(y=>y.id===x.id))):state.trainings;
+        return {trainings:plans,completions:history,prs:{...data.prs,...state.prs},fujiHistory:[...combined.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)))};
+      });
+      if(!imported.ok)return;
       installBonePack();
 installFujiPack(); installCindy(); installKettlebellAmrap(); installBronson(); ensureXpMaps(); applyTheme(); renderAll(); toast('Импорт готов');
   } catch(err){ toast('Ошибка: '+err.message); }
 }
 async function shareDB(){
+  if(!duCalendarHydrated){toast('История ещё не открылась. Для копии используй «Скачать».');return;}
   const data = JSON.stringify(buildDB(), null, 2);
   const file = new File([data], 'du.json', {type:'application/json'});
   if(navigator.canShare && navigator.canShare({files:[file]})){
@@ -1047,11 +1057,16 @@ async function shareDB(){
   } else toast('Share недоступен');
 }
 async function copyDB(){
+  if(!duCalendarHydrated){toast('История ещё не открылась. Для копии используй «Скачать».');return;}
   const data = JSON.stringify(buildDB());
   try { await navigator.clipboard.writeText(data); toast('Скопировано'); }
   catch(e){ toast('Не удалось'); }
 }
-function resetAll(){ if(confirm('Сбросить всё?')){ localStorage.clear(); location.reload(); } }
+async function resetAll(){
+  if(!confirm('Сбросить всё?'))return;
+  const result=await duMutateCalendar(()=>({trainings:[],completions:{},fujiHistory:[],prs:{}}));
+  if(result.ok){localStorage.clear();location.reload();}
+}
 
 /* ==================== СВОИ СНАРЯДЫ ==================== */
 const EMOJI_PRESETS = ['rope','kettlebell','pullup','bars','rings','dumbbell','ball','hand','shoe','bag','stretch','target','link','box'];
@@ -1211,12 +1226,18 @@ function fujiDrawRun(){const r=fujiRun,a=r.exercises[r.index],e=exercises.find(x
 function fujiRecord(r,a,n){const k=a.exId||a.name;const e=exercises.find(x=>x.id===a.exId);const x=r.exerciseStats[k]||(r.exerciseStats[k]={name:e?.name||a.name||'Упражнение',reps:0,sets:0});if(n!=null)x.reps+=n;else x.unknown=true;x.sets++;}
 function fujiNext(){if(fujiRun.mode==='rounds'){const r=fujiRun;if(!r.roundMarked.includes(r.index)){const a=r.exercises[r.index];fujiRecord(r,a,a.reps? a.reps*(a.sets||1):null);r.roundMarked.push(r.index);}}fujiRun.index=(fujiRun.index+1)%fujiRun.exercises.length;fujiDrawRun();}
 function fujiAdd(n){const r=fujiRun;if(!r)return;if(r.mode==='reps')fujiRecord(r,r.exercises[r.index],Math.min(n,r.target-r.count));else {r.exercises.forEach((a,i)=>{if(!r.roundMarked.includes(i))fujiRecord(r,a,a.reps?a.reps*(a.sets||1):null);});r.roundMarked=[];}r.count=Math.min(r.target,r.count+n);if(r.mode==='rounds'){r.laps.push(Math.round((Date.now()-r.lapStart)/1000));r.lapStart=Date.now();r.index=0;beep(660,.15);}if(r.count>=r.target)fujiFinish();else fujiDrawRun();}
-function fujiFinish(){const r=fujiRun;if(!r)return;clearInterval(fujiTick);const result={id:r.id,name:r.name,mode:r.mode,exerciseStats:Object.values(r.exerciseStats),target:r.target,count:r.count,reps:r.mode==='reps'?r.count:null,rounds:r.mode==='rounds'?r.count:0,seconds:finishWorkoutClock(),laps:r.laps,date:new Date().toISOString()};fujiRun=null;duPendingSave=()=>{fujiSaveResult(result);addXp(du20Xp(result.seconds),result.name,{exercises:r.exercises});};renderWorkoutClock();fujiCue('finish');document.getElementById('execBody').innerHTML='<div class="card"><h2>Тренировка завершена</h2>'+fujiSummary(result)+'</div>';document.getElementById('execFooter').innerHTML='<button class="btn btn-primary btn-full" onclick="duSavePending()">Сохранить результат</button><button class="btn btn-full" onclick="cancelWorkout()">Отменить</button>';}
+function fujiFinish(){const r=fujiRun;if(!r)return;clearInterval(fujiTick);const result={id:r.id,name:r.name,mode:r.mode,exerciseStats:Object.values(r.exerciseStats),target:r.target,count:r.count,reps:r.mode==='reps'?r.count:null,rounds:r.mode==='rounds'?r.count:0,seconds:finishWorkoutClock(),laps:r.laps,date:new Date().toISOString()};fujiRun=null;duPendingSave=async()=>{if(!await fujiSaveResult(result))return false;addXp(du20Xp(result.seconds),result.name,{exercises:r.exercises});};renderWorkoutClock();fujiCue('finish');document.getElementById('execBody').innerHTML='<div class="card"><h2>Тренировка завершена</h2>'+fujiSummary(result)+'</div>';document.getElementById('execFooter').innerHTML='<button class="btn btn-primary btn-full" onclick="duSavePending()">Сохранить результат</button><button class="btn btn-full" onclick="cancelWorkout()">Отменить</button>';}
 const fujiOldClose=closeExecScreen;closeExecScreen=function(){if(fujiRun){if(!confirm('Прервать без сохранения?'))return;clearInterval(fujiTick);fujiRun=null;}fujiOldClose();};
 function fujiNormalResult(){const r=execState;return {id:r.trainName,name:r.trainName,mode:'normal',date:new Date().toISOString(),seconds:r.elapsedSeconds ?? workoutElapsed(),elapsedSeconds:r.elapsedSeconds ?? workoutElapsed(),reps:r.setLog.reduce((n,x)=>n+x.reps,0),rounds:r.completed.reduce((n,x)=>n+(x.rounds||0),0),laps:r.laps,sets:r.setLog};}
 function fujiSummary(r){const groups=new Map();for(const x of r.sets||[]){const k=x.exId||x.name;const g=groups.get(k)||{name:x.name,reps:0,sets:0,seconds:0};g.reps+=Number(x.reps)||0;g.sets++;g.seconds+=Number(x.seconds)||0;groups.set(k,g);}let rows=r.exerciseStats||Array.from(groups.values());return '<div class="fuji-summary" style="text-align:left">'+ (r.mode==='amrap' ? '<p>Время AMRAP: '+fmt(r.seconds)+'</p>' : '') +(r.rounds ? '<p>Круги: '+r.rounds+'</p>' : '')+'<h3>По упражнениям</h3>'+ (rows.length?rows.map(x=>'<div class="exercise-item"><b>'+escapeHtml(x.name)+'</b><p>'+ (x.unknown?(r.mode==='intervals'?'Работа по таймеру':'Повторы не подсчитаны'):x.reps+' повт.')+(x.sets!=null?' · '+x.sets+' отметок':'')+(x.seconds!=null?' · '+fmt(x.seconds):'')+'</p></div>').join(''):'<p>Нет отдельных записей по упражнениям</p>')+(r.laps||[]).map((x,i)=>'<p>Круг '+(i+1)+' — '+fmt(x)+'</p>').join('')+'</div>';}
 
-function fujiSaveResult(r){const h=store.get('fujiHistory',[]);h.unshift(r);store.set('fujiHistory',h);fujiHistoryRender();duRenderWorkoutDay();}
+async function fujiSaveResult(r){
+  const old=liveRecords();
+  const saved=await duMutateCalendar(state=>({...state,fujiHistory:[r,...state.fujiHistory]}));
+  if(!saved.ok)return false;
+  duAfterFujiSave(r,old);
+  return true;
+}
 function fujiHistoryRender(){const el=document.getElementById('fujiHistory');if(!el)return;const h=store.get('fujiHistory',[]);el.innerHTML=h.slice(0,50).map((r,i)=>{const prev=h.slice(i+1).find(x=>x.id===r.id&&x.mode===r.mode&&x.target===r.target&&x.count===r.count);return '<details class="exercise-item"><summary><b>'+escapeHtml(r.name)+'</b> · '+formatWorkoutTime(r.elapsedSeconds ?? r.seconds)+' · '+new Date(r.date).toLocaleDateString('ru')+'</summary>'+fujiSummary(r)+(prev && r.mode!=='normal'?'<p>Прошлый результат: '+formatWorkoutTime(prev.seconds)+'</p>':'')+'</details>';}).join('')||'<p class="note">Здесь появятся результаты тренировок.</p>';}
 
 
@@ -1398,7 +1419,7 @@ function finishAmrap(at = Date.now()){
   };
   if(r.calendarEntry){result.calendarId=r.calendarEntry.id;result.calendarDate=r.calendarEntry.date;}
   if(r.sound && r.ready) fujiCue('finish');
-  duPendingSave = () => {
+  duPendingSave = async () => {
   if(r.reps > 0){
     const completed = r.exercises.flatMap((item, index) => r.byExercise[index] > 0 ? [{
       ...item, sets:1, reps:r.byExercise[index], xpShare:xpFromReps(r.byExercise[index])
@@ -1406,12 +1427,13 @@ function finishAmrap(at = Date.now()){
     const xp = du20Xp(elapsedSeconds,r.calendarEntry ? localScheduleDate(r.calendarEntry.date):null,r.calendarEntry?.id);
     if(r.calendarEntry){
       const {id, date} = r.calendarEntry;
-      if(!setTrainDone(localScheduleDate(date), id, true, xp, completed, elapsedSeconds, workoutClock?.startedAt)) return false;
-    }
-    if(r.ready) fujiSaveResult(result);
+      const old=liveRecords();
+      if(!await setTrainDone(localScheduleDate(date),id,true,xp,completed,elapsedSeconds,workoutClock?.startedAt,undefined,undefined,r.ready?{result}:null))return false;
+      if(r.ready)duAfterFujiSave(result,old);
+    }else if(r.ready&&!await fujiSaveResult(result))return false;
     addXp(xp, r.name, {exercises:completed});
     renderWeek(); renderMonth(); renderTrainings(); renderStats();
-  } else if(r.ready) fujiSaveResult(result);
+  } else if(r.ready&&!await fujiSaveResult(result))return false;
   return true;
   };
   renderWorkoutClock();
@@ -1560,17 +1582,6 @@ function startBronson(name, rounds, training = null){
   execState.timerOptions.advance = true;
   renderExecScreen();
 }
-function clearPreviousScheduleOnce(){
-  if(store.get('emptyCalendarV20136',false)) return;
-  const previous = store.get('trainings',[]);
-  if(Array.isArray(previous) && previous.length){
-    store.set('calendarBeforeV20136',previous);
-  }
-  trainings = [];
-  store.set('trainings',trainings);
-  store.set('emptyCalendarV20136',true);
-}
-
 const DAILY_REWARD = 2;
 const DAILY_PENALTY = 0.5;
 let dailyState = {pool:[],days:{},count:3};
@@ -1799,31 +1810,36 @@ function renderDailyTasks(){
   }
   renderDailyTaskClocks();
 }
-function duEnsureDailyTaskPlan(date,task){
+function duEnsureDailyTaskPlan(date,task,history,nextTrainings){
   if(!task||!task.done||!date)return false;
   const planId='du_daily_task_'+String(task.id),dateObj=new Date(date+'T12:00:00');
   const exercise=exercises.find(ex=>ex.id===task.exId)||exercises.find(ex=>ex.name===task.name);
   const entry={exId:exercise?.id||task.exId||null,exName:task.name,name:task.name,sets:1,
     reps:task.unit==='reps'?Number(task.target)||0:0,time:task.unit==='seconds'?Number(task.target)||0:0,
     rest:0,weight:0,twoSides:!!task.twoSides};
-  let changed=false,plan=trainings.find(t=>t.id===planId);
+  let changed=false,plan=nextTrainings.find(t=>t.id===planId);
   const when=task.startedAt?new Date(task.startedAt):(task.completedAt?new Date(task.completedAt):dateObj);
   if(!plan){
     const time=Number.isNaN(when.getTime())?'00:00':String(when.getHours()).padStart(2,'0')+':'+String(when.getMinutes()).padStart(2,'0');
     plan={id:planId,name:task.name,dailyTaskId:task.id,days:[dateObj.getDay()],time,startDate:date,endDate:date,
-      exercises:[entry],dayOverrides:{},excludedDates:[]};trainings.push(plan);changed=true;
+      exercises:[entry],dayOverrides:{},excludedDates:[]};nextTrainings.push(plan);changed=true;
   }else if(!plan.dailyTaskId){plan.dailyTaskId=task.id;changed=true;}
-  if(!completions[date])completions[date]={};
-  const completion=completions[date][planId],elapsed=task.unit==='seconds'?Number(task.target)*(task.twoSides?2:1):0;
-  if(!completion||!completion.done){completions[date][planId]={done:true,xpAwarded:0,xpSystem:20,exercises:[entry],elapsedSeconds:elapsed,dailyTaskId:task.id,actualStartedAt:(task.startedAt||task.completedAt||null)};changed=true;}
+  if(!history[date])history[date]={};
+  const completion=history[date][planId],elapsed=task.unit==='seconds'?Number(task.target)*(task.twoSides?2:1):0;
+  if(!completion||!completion.done){history[date][planId]={done:true,xpAwarded:0,xpSystem:20,exercises:[entry],elapsedSeconds:elapsed,dailyTaskId:task.id,actualStartedAt:(task.startedAt||task.completedAt||null)};changed=true;}
   else {if(!completion.dailyTaskId){completion.dailyTaskId=task.id;changed=true;}if(!completion.actualStartedAt&&(task.startedAt||task.completedAt)){completion.actualStartedAt=task.startedAt||task.completedAt;changed=true;}}
   return changed;
 }
-function duSyncDailyTaskPlans(){
-  let changed=false;
-  for(const [date,day] of Object.entries(dailyState.days||{}))for(const task of day.tasks||[])if(task.done)changed=duEnsureDailyTaskPlan(date,task)||changed;
-  if(changed){store.set('trainings',trainings);store.set('completions',completions);}
-  return changed;
+async function duSyncDailyTaskPlans(){
+  const done=Object.entries(dailyState.days||{}).flatMap(([date,day])=>(day.tasks||[]).filter(task=>task.done).map(task=>[date,task]));
+  if(!done.length)return false;
+  const result=await duMutateCalendar(current=>{
+    const history=structuredClone(current.completions),nextTrainings=structuredClone(current.trainings);
+    let changed=false;
+    for(const [date,task] of done)changed=duEnsureDailyTaskPlan(date,task,history,nextTrainings)||changed;
+    return changed?{...current,trainings:nextTrainings,completions:history}:current;
+  },true);
+  return result.ok&&result.changed;
 }
 let duDailyLogDateKey='';
 function duDailyExerciseRows(key){
@@ -1876,7 +1892,7 @@ function duRenderDailyExerciseLog(key){
 }
 function duOpenDailyExerciseLog(key){duDailyLogDateKey=key||isoDate(new Date());duRenderDailyExerciseLog(duDailyLogDateKey);openModal('m-du-daily-log');}
 function duRefreshDailyExerciseLog(){if(document.getElementById('m-du-daily-log')?.classList.contains('on'))duRenderDailyExerciseLog(duDailyLogDateKey);}
-function completeDailyTask(id){
+async function completeDailyTask(id){
   refreshDailyTasks();
   const state = structuredClone(dailyState);
   const task = state.days[dailyDate()]?.tasks.find(item=>item.id===id);
@@ -1891,7 +1907,7 @@ function completeDailyTask(id){
   try{
     persistDailyState(state,task.reward,'Задание: '+task.name);
     
-    const planChanged=duSyncDailyTaskPlans();
+    const planChanged=await duSyncDailyTaskPlans();
     if(planChanged){renderTrainings();renderWeek();renderMonth();renderStats();}
     updateXpUI();
     renderDailyTasks();
@@ -2460,10 +2476,11 @@ function duWorkoutDay(key){
  return {seconds,count:entries.length,knownTime,untimed:entries.length-knownTime,xp:entries.reduce((n,r)=>n+r.seconds/60*r.factor,0)};
 }
 function duReconcileXp(){
+ if(!duCalendarHydrated)return;
  const days=new Set([...Object.keys(completions),...Object.keys(store.get('dailyTasks',null)?.days||{})]);
  for(const r of store.get('fujiHistory',[])){if(r?.calendarDate)days.add(r.calendarDate);else if(r?.date&&!isNaN(Date.parse(r.date)))days.add(isoDate(new Date(r.date)));}
  const value=Math.round([...days].reduce((n,d)=>n+duWorkoutDay(d).xp,0)*100)/100;
- if(totalXp!==value){totalXp=value;store.set('totalXp',value);}
+ if(totalXp!==value){totalXp=value;store.set('totalXp',value,true);}
 }
 
 function duRenderWorkoutDay(){renderHome();const el=document.getElementById('duWorkoutDay');if(!el)return;const x=duWorkoutDay(isoDate(selectedDate));el.innerHTML='<span>Общее время за день</span><b>'+formatWorkoutTime(x.seconds)+'</b><small>Тренировок: '+x.count+'</small>';}
@@ -2500,12 +2517,10 @@ let duHomeMascotSrc='assets/home_mascots/mascot-01.webp';
 function duChooseHomeMascot(){const n=1+Math.floor(Math.random()*25);duHomeMascotSrc='assets/home_mascots/mascot-'+String(n).padStart(2,'0')+'.webp';}
 function renderHome(){duReconcileXp();const date=new Date(),key=isoDate(date),rows=getTrainsForDate(date).filter(t=>!t.dailyTaskId),done=rows.filter(t=>isTrainDone(date,t)).length,x=duWorkoutDay(key),h=duData(),d=h.days[key]||{},info=computeLevel(totalXp),goal=liveMinutes();const set=(id,v)=>{document.getElementById(id).textContent=v;};set('homeDate',date.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));set('homeTrainCount',done+'/'+rows.length);set('liveLevel','УРОВЕНЬ '+info.level+' · '+rankForLevel(info.level).name);set('liveXp','До следующего уровня: '+Math.ceil(info.need-info.current)+' XP');document.getElementById('liveXpBar').style.width=Math.min(100,info.current/info.need*100)+'%';document.getElementById('homeHero').src=duHomeMascotSrc;set('homeTrainSummary',rows.length?rows.map(t=>t.name).join(' · '):'На сегодня тренировок нет');document.getElementById('homeWorkoutTime').innerHTML='<span>Общее время за сегодня</span><b>'+formatWorkoutTime(x.seconds)+'</b>';document.getElementById('liveRings').innerHTML=liveRing('Шаги',d.steps||0,d.stepGoal||h.stepsGoal,(d.steps||0).toLocaleString('ru-RU'),String(d.stepGoal||h.stepsGoal),'var(--acc)','duOpen()')+liveRing('Сон',d.sleep||0,d.sleepGoal||h.sleepGoal,(d.sleep||0)+' ч',(d.sleepGoal||h.sleepGoal)+' ч','#60a5fa','duOpen()')+liveRing('Тренировки',x.seconds/60,goal,Math.floor(x.seconds/60)+' мин',goal?goal+' мин':'без цели','#fb923c',"selectDate(new Date());navTo('v-main')");set('liveSource',d.source==='demo'?'ДЕМО · шаги и сон вымышленные':'Шаги и сон · ручной ввод');const tasks=dailyState.days[key]?.tasks||[],td=tasks.filter(t=>t.done).length;const count=rows.length+tasks.length+2,completed=done+td+(d.source!=='demo'&&d.steps>=(d.stepGoal||h.stepsGoal)?1:0)+(d.source!=='demo'&&d.sleep>=(d.sleepGoal||h.sleepGoal)?1:0);document.getElementById('liveDayProgress').innerHTML='<div class="live-day">Задачи дня · '+completed+'/'+count+'</div><div class="live-track"><i style="width:'+completed/count*100+'%"></i></div>';const next=rows.filter(t=>!isTrainDone(date,t)).sort((a,b)=>String(getEffectiveTrain(a,date).time||'').localeCompare(String(getEffectiveTrain(b,date).time||'')))[0];document.getElementById('liveNext').innerHTML=next?'<div class="live-next"><div><small>Следующая сегодня · '+escapeHtml(getEffectiveTrain(next,date).time)+'</small><br><b>'+escapeHtml(next.name)+'</b></div><button class="btn btn-primary" onclick="liveStart('+escapeHtml(JSON.stringify(next.id))+')">Старт</button></div>':'';set('liveMotivation',completed===count?'Все задачи дня выполнены!':next?'Время стать сильнее':'Лучше, чем вчера');const c=complexes.find(x=>x.id==='fuji_cindy');document.getElementById('liveQuick').innerHTML='<div class="card-title-left">Быстрый старт · не добавляет в план</div><div class="live-quick-row">'+(c?fujiPic(exercises.find(e=>e.id===c.exercises[0]?.exId)):'')+'<div><b>Комплекс Синди</b><p class="note">20 мин · 5 / 10 / 15 · AMRAP</p></div></div><button class="btn btn-primary btn-full" onclick="liveCindy()">Открыть комплекс</button>';const rec=liveRecords(),best=rec.length?Math.max(...rec.map(r=>r.reps)):0;document.getElementById('liveRecord').innerHTML='<div class="card-title-left">Личный рекорд · Синди</div>'+(rec.length?'<div class="live-record">'+Math.floor(best/30)+' круг. + '+best%30+' повт.</div><small>Лучший полный 20-минутный AMRAP</small>':'<p class="note">Заверши первый 20-минутный комплекс, чтобы установить рекорд.</p>');}
 
-function clearScheduleV221(){if(store.get('emptyCalendarV221',false))return; if(trainings.length)store.set('calendarBeforeV221',trainings);trainings=[];store.set('trainings',trainings);store.set('emptyCalendarV221',true);}
-
 const liveOldXp=updateXpUI;updateXpUI=function(){duReconcileXp();liveOldXp();renderHome();};
 const liveOldHealth=duRender;duRender=function(){liveOldHealth();renderHome();};
 const liveOldDaily=renderDailyTasks;renderDailyTasks=function(){liveOldDaily();renderHome();};
-const liveOldSave=fujiSaveResult;fujiSaveResult=function(r){const old=liveRecords();liveOldSave(r);if(r.id==='fuji_cindy'&&r.mode==='amrap'&&r.target===1200&&r.seconds>=1200&&r.reps>0&&old.length&&r.reps>Math.max(...old.map(x=>x.reps)))toast('🏆 Новый рекорд Синди: '+r.reps+' повторений!');};
+function duAfterFujiSave(r,old){fujiHistoryRender();duRenderWorkoutDay();if(r.id==='fuji_cindy'&&r.mode==='amrap'&&r.target===1200&&r.seconds>=1200&&r.reps>0&&old.length&&r.reps>Math.max(...old.map(x=>x.reps)))toast('🏆 Новый рекорд Синди: '+r.reps+' повторений!');}
 
 function du223Timeline(item,state){
  const list=[]; const n=Math.max(1,Number(item.sets)||1), sides=item.twoSides?2:1, prep=Number(state.timerOptions.prep)||0;
@@ -2536,8 +2551,18 @@ const du223OldTick=tickExecTimer;tickExecTimer=function(){const r=du223OldTick.a
 
 
 let duPendingSave=null;
-function duSavePending(){const save=duPendingSave;if(!save)return;if(save()===false)return;duPendingSave=null;closeExecScreen();}
+let duPendingSaveBusy=false;
+async function duSavePending(){
+ const save=duPendingSave;
+ if(!save||duPendingSaveBusy)return;
+ duPendingSaveBusy=true;
+ try{
+  if(await save()===false||duPendingSave!==save)return;
+  duPendingSave=null;closeExecScreen();
+ }finally{duPendingSaveBusy=false;}
+}
 function cancelWorkout(){
+ if(duPendingSaveBusy||execState?.duSaving)return;
  if(!execState&&!amrapRun&&!fujiRun&&!duPendingSave){closeExecScreen();return;}
  if(!confirm('Отменить тренировку? Результат, время и XP не будут сохранены. Запланированная тренировка останется в календаре.'))return;
  duPendingSave=null;
@@ -2684,7 +2709,6 @@ function duCoachInit(){const el=document.getElementById('duCoachCard');if(!el||e
 const duCoachHomeOld=renderHome;renderHome=function(){duCoachHomeOld();duCoachInit();};
 
 /* ==================== СТАРТ ==================== */
-clearScheduleV221();
 applyTheme();
 migrateZonesV20();
 ensureXpMaps();
@@ -2715,7 +2739,7 @@ document.querySelector(".fs-ver").textContent = "DAVINCI EDITION / " + APP_VERSI
 const logoVerEl = document.getElementById('logoVersion');
 if(logoVerEl) logoVerEl.textContent = APP_VERSION;
 initDailyTasks();
-if(duSyncDailyTaskPlans()){renderTrainings();renderWeek();renderMonth();renderStats();}
+duSyncDailyTaskPlans().then(changed=>{if(changed){renderTrainings();renderWeek();renderMonth();renderStats();}});
 duReconcileXp();updateXpUI();
 renderAll();
 initUiIcons();
