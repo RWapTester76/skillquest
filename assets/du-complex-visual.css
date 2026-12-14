@@ -1,0 +1,20 @@
+/* Complex detail: immediately after heading, no disclosure state. */
+.du-complex-visual:empty{display:none}
+.du-complex-visual{min-width:0;margin:0 0 11px}
+.du-complex-hero{margin:0;border:1px solid var(--line,#49434d);background:var(--card,#18161e);border-radius:14px;overflow:hidden}
+.du-complex-hero a,.du-complex-hero img{display:block;width:100%}
+.du-complex-hero a:focus-visible{outline:2px solid var(--acc,#e33d53);outline-offset:-3px}
+.du-complex-hero img{height:auto;max-height:min(65vh,680px);object-fit:contain}
+.du-complex-hero figcaption{padding:9px 11px;margin:0}
+.du-complex-snapshot{border:1px solid var(--line,#49434d);background:var(--card,#18161e);border-radius:14px;padding:10px}
+.du-complex-snapshot>h3{margin:0 0 7px;font-size:13px;font-weight:750}
+.du-complex-snapshot>.note{margin:8px 0 0}
+.du-complex-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:0}
+.du-complex-tiles[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+.du-complex-tiles[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.du-complex-tile{min-width:0;overflow:hidden;border:1px solid var(--line,#49434d);border-radius:9px}
+.du-complex-tile img{width:100%;height:clamp(44px,17vw,92px);display:block;object-fit:contain;background:rgba(127,127,127,.09)}
+.du-complex-copy{display:grid;gap:3px;padding:5px;font-size:clamp(10px,2.85vw,13px);line-height:1.24;overflow-wrap:anywhere}
+.du-complex-num{font-size:10px;font-weight:800;color:var(--acc,#e33d53);font-variant-numeric:tabular-nums}
+.du-complex-copy small{color:var(--mut,#777)}
+#fujiDetailList .du-complex-legacy-meta{padding:0 2px 6px}

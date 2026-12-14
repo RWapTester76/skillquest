@@ -15,7 +15,7 @@
  function make(tag,cls='',str=''){const e=document.createElement(tag);e.className=cls;if(str)e.textContent=str;return e;}
  function button(str,callback,cls='btn'){const b=make('button',cls,str);b.type='button';b.addEventListener('click',callback);return b;}
  const posterImages=Object.freeze({
-  ducat_01:{src:'assets/catalog/minotaur-redline.png',alt:'Плакат Redline: Минотавр, пять упражнений и лестница от 10 до 1'},
+  ducat_01:{src:'assets/catalog/minotaur-redline.png',size:[1199,1312],alt:'Плакат Redline: Минотавр, пять упражнений и лестница от 10 до 1'},
   ducat_05:{src:'assets/catalog/05-humane-burpee.png',alt:'Плакат Redline: Humane Burpee, 15 махов в круге и лестница 10–1'},
   ducat_16:{src:'assets/catalog/16-helen.png',alt:'Плакат Redline: Helen, 3 круга: бег 400 м, 21 мах, 12 подтягиваний',russianSwing:true},
   ducat_17:{src:'assets/catalog/17-eva.png',alt:'Плакат Redline: Eva, 5 кругов: бег 800 м, 30 махов, 30 подтягиваний',russianSwing:true},
@@ -48,17 +48,6 @@
   label.append(tag,title);band.append(label,mode);sheet.append(band,stats,body);
   return {sheet,stats,body};
  }
- function appendArtwork(target,p){
-  const art=posterImages[p.id];if(!art||art.russianSwing&&!p.posterSwing)return;
-  const box=make('details','ducat-poster'), img=make('img'), link=make('a');
-  img.loading='lazy';img.decoding='async';img.src=art.src;img.alt=art.alt;
-  link.href=art.src;link.target='_blank';link.rel='noopener noreferrer';link.append(img);
-  box.append(make('summary','','Открыть иллюстрацию ДаВинчи'),link);
-  if(p.n===1)box.append(make('p','note','Обязательных пауз нет. При необходимости можно отдохнуть, не останавливая секундомер.'));
-  if(p.n===18)box.append(make('p','note','Плакат показывает схему, не рекомендуемый вес. Для такого объёма подбирай масштабирование заранее.'));
-  img.addEventListener('error',()=>{link.remove();box.append(make('p','note','Картинка недоступна. Схема и таймер работают.'));},{once:true});
-  target.append(box);
- }
  function showBronson(id){
   const result=oldDetail.call(null,id), p=byId.get(id);
   const c=complexes.find(x=>x.id===id), host=byEl('fujiDetailList');
@@ -66,8 +55,7 @@
   const {sheet,stats,body}=createSheet(p);
   stats.textContent=`${c.prepSeconds||10} с подготовки · ${c.targetRounds||4} кр. · ${fullTime(c.restSeconds||180)} отдыха (можно изменить в таймере)`;
   body.append(stepList(c.exercises.map(x=>({name:exercises.find(e=>e.id===x.exId)?.name||'Упражнение'}))));
-  appendArtwork(sheet,p);
-  host.replaceChildren(sheet);return result;
+  host.replaceChildren(sheet);window.duComplexVisual.native(id);return result;
  }
  function isMatch(p,q){return !q||clean([p.name,p.group,...p.gear,modeLabel(p),String(p.n).padStart(2,'0')].join(' ')).includes(q);}
  function row(p){
@@ -197,7 +185,7 @@
   const shell=make('div','ducat-shell'), head=make('header','ducat-detail-head'), intro=make('div'),
     title=make('h2','',p.name), no=make('div','ducat-eyebrow','REDLINE / '+(p.n===51?'БОНУС':String(p.n).padStart(2,'0'))),
     close=button('×',()=>d.close(),'btn ducat-close');
-  close.setAttribute('aria-label','Закрыть карточку');intro.append(no,title);head.append(intro,close);shell.append(head);
+  close.setAttribute('aria-label','Закрыть карточку');intro.append(no,title);head.append(intro,close);const visual=make('div','du-complex-visual');shell.append(head,visual);
   const badges=make('div','ducat-tags');
   for(const x of [modeLabel(p),...(p.gear.length?p.gear:['Без снаряда'])])badges.append(make('span','',x));
   shell.append(badges,make('p','ducat-note',p.note));
@@ -210,11 +198,12 @@
   if(p.minuteOptions?.length){minutes=selectOptions(p.minuteOptions.map(x=>[x,x+' мин']));minutes.value=p.seconds/60;options.append(labelled('Продолжительность',minutes));}
   let swing=null;
   if(posterImages[p.id]?.russianSwing){
-   swing=selectOptions([['du','Как на плакате · мах до плеч'],['oh','Мах над головой (без плаката)']]);options.append(labelled('Вариант маха',swing));
+   swing=selectOptions([['du','Как на плакате · мах до плеч'],['oh','Мах над головой (схема упражнений)']]);options.append(labelled('Вариант маха',swing));
   }
   shell.append(options);
   const opts=()=>({posterSwing:swing?.value==='du',prep:Math.min(180,Math.max(0,Number(prep.value)||0)),weight:Math.min(999,Math.max(0,Number(weight.value)||0)),preset:Number(presets?.value||0),rounds:Number(rounds?.value||0),mins:Number(minutes?.value||0)});
   const {sheet,stats,body:scheme}=createSheet(p);
+  let visualKey;
   function preview(){
    const current=effective(p,opts());
    stats.textContent=[planSpecs(current),current.presetLabel,current.prepSeconds>0?'Подготовка '+fullTime(current.prepSeconds):'Без подготовки'].filter(Boolean).join(' · ');scheme.replaceChildren();
@@ -227,10 +216,14 @@
     }
    }else scheme.append(make('h3','',current.rounds===1?'Последовательность':'Упражнения по порядку'),stepList(current.steps));
    if(current.postSteps?.length)scheme.append(make('h3','','После кругов'),stepList(current.postSteps));
-   const withArt=!!posterImages[p.id]&&(!posterImages[p.id].russianSwing||current.posterSwing);
-   const artwork=sheet.querySelector('.ducat-poster');
-   if(!withArt)artwork?.remove();
-   else if(!artwork)appendArtwork(sheet,current);
+   const art=posterImages[p.id], shownArt=art&&(!art.russianSwing||current.posterSwing)?art:null;
+   const rows=[...(current.preSteps||[]),...(current.roundsSteps?.flat()||current.steps||[]),...(current.postSteps||[])];
+   const key=shownArt?.src||JSON.stringify(rows);
+   if(key!==visualKey){
+    visualKey=key;
+    const notes=p.n===1?['Обязательных пауз нет. При необходимости можно отдохнуть, не останавливая секундомер.']:p.n===18?['Плакат показывает схему, не рекомендуемый вес. Для такого объёма подбирай масштабирование заранее.']:[];
+    window.duComplexVisual.render(visual,rows,shownArt&&{size:[1024,1536],...shownArt},notes);
+   }
   }
   [presets,minutes,rounds,swing].filter(Boolean).forEach(e=>e.addEventListener('change',preview));
   prep.addEventListener('input',preview);
@@ -248,7 +241,7 @@
   d.append(shell);d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
  }
  const oldDetail=fujiDetail;
- fujiDetail=function(id){if(byId.has(id))return openCard(id);return oldDetail.apply(this,arguments);};
+ fujiDetail=function(id){if(byId.has(id))return openCard(id);const result=oldDetail.apply(this,arguments);window.duComplexVisual.native(id);return result;};
  const oldStart=startTrainExecution;
  startTrainExecution=function(id){
   const tr=trainings.find(t=>t.id===id), p=byId.get(tr?.duCatalogId);
