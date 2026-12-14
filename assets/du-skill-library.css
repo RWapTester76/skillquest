@@ -1,0 +1,26 @@
+#v-front .du-skills-intro{margin:0 0 9px;color:var(--mut);font-size:.82rem}
+#duSkillLibrary{display:grid;gap:8px;margin:0 0 12px}
+#duSkillLibrary .du-skill-folder{min-width:0;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;scroll-margin-top:14px}
+#duSkillLibrary .du-skill-folder[open]{border-color:color-mix(in srgb,var(--acc) 52%,var(--line))}
+#duSkillLibrary .du-skill-summary{list-style:none;display:grid;grid-template-columns:37px minmax(0,1fr) 18px;align-items:center;gap:9px;min-height:61px;padding:8px 11px;cursor:pointer}
+#duSkillLibrary summary::-webkit-details-marker{display:none}
+#duSkillLibrary summary:focus-visible,#duSkillLibrary a:focus-visible,#duSkillLibrary button:focus-visible{outline:2px solid var(--acc);outline-offset:-3px}
+#duSkillLibrary .du-skill-code{display:grid;place-items:center;min-height:34px;border-radius:10px;background:color-mix(in srgb,var(--acc) 20%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 36%,var(--line));color:var(--txt);font-size:.72rem;font-weight:850;font-variant-numeric:tabular-nums}
+#duSkillLibrary .du-skill-label{display:block;min-width:0}
+#duSkillLibrary .du-skill-label b,#duSkillLibrary .du-skill-label small{display:block;line-height:1.15;overflow-wrap:anywhere}
+#duSkillLibrary .du-skill-label b{font-size:.93rem}
+#duSkillLibrary .du-skill-label small{margin-top:4px;color:var(--mut);font-size:.72rem}
+#duSkillLibrary .du-skill-arrow{color:var(--acc);font-size:1.18rem;line-height:1;transform-origin:center}
+#duSkillLibrary .du-skill-folder[open]>.du-skill-summary .du-skill-arrow{transform:rotate(90deg)}
+#duSkillLibrary .du-skill-content{padding:1px 11px 11px;border-top:1px solid var(--line)}
+#duSkillLibrary .du-skill-steps{display:grid;gap:5px;margin:8px 0}
+#duSkillLibrary .du-skill-row{border:1px solid var(--line);border-radius:10px;background:var(--card2);min-width:0}
+#duSkillLibrary .du-skill-row>summary{list-style:none;display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 9px;cursor:pointer;font-size:.81rem;font-weight:750}
+#duSkillLibrary .du-skill-row>summary::after{content:'+';color:var(--acc);margin-inline-start:auto}
+#duSkillLibrary .du-skill-row[open]>summary::after{content:'−'}
+#duSkillLibrary .du-skill-stepnum{flex:none;color:var(--acc);font-variant-numeric:tabular-nums}
+#duSkillLibrary .du-skill-row-body{padding:0 9px 9px}
+#duSkillLibrary .du-skill-row-body p,#duSkillLibrary .du-skill-content>.note{font-size:.8rem;line-height:1.46;margin:7px 0}
+#duSkillLibrary .du-skill-img{display:block;width:auto;max-width:100%;max-height:270px;object-fit:contain;margin:9px auto 0;border-radius:8px}
+#duSkillLibrary .du-skill-source{display:inline-flex;min-height:44px;align-items:center;padding:0 3px;color:var(--acc);text-decoration:underline;text-underline-offset:2px;font-size:.79rem}
+#duSkillLibrary .du-skill-action{margin:6px 0 2px;min-height:44px}

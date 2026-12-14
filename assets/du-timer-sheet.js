@@ -51,8 +51,8 @@
     function say(text){ui.feedback.textContent=text;}
     const prepLabel=node('label','du-ts-prep','Подготовка');
     const prep=node('select','field-input');
-    for(const seconds of [0,5,10,15]){
-      const option=node('option','',seconds===0?'Без подготовки':seconds+' с');option.value=String(seconds);prep.append(option);
+    for(const seconds of [5,10,15]){
+      const option=node('option','',seconds+' с');option.value=String(seconds);prep.append(option);
     }
     prep.value='10';prepLabel.append(prep);
     const speaker=button('Звук включён',async()=>{
@@ -63,6 +63,7 @@
         say('Не удалось изменить звук.');return;
       }
       sound=next;
+      if(!next)duStopCues();
       if(next)duDailyTaskSignal('resume');
       draw();
     });

@@ -25,7 +25,7 @@
     if(mode==='amrap'&&!limit) throw Error('Для AMRAP нужна длительность.');
     const prep=n(plan.prepSeconds??10,0,180);
     let begun=clock(), frozen=null, round=0, stepIndex=0, full=0, missed=0, phase=prep?'prep':'work';
-    let phaseAt=begun, nextAt=prep ? begun+prep*1000 : null, activeAt=begun+prep*1000;
+    let phaseSerial=0, phaseAt=begun, nextAt=prep ? begun+prep*1000 : null, activeAt=begun+prep*1000;
     let finishedAt=null, finishedDate=null, sets=[], laps=[], lastRoundAt=null, startedAt=null;
     const row=()=>segment==='pre'?pre:segment==='post'?post:preset ? (preset[round % preset.length] || []) : plan.steps;
     const current=()=>row()[stepIndex];
@@ -35,7 +35,7 @@
     const endLimit=()=>limit && activeAt+limit*1000;
     const signal=key=>{try{cue(key)}catch(_){}};
     function phaseTo(value, at, until=null, sound=null) {
-      phase=value; phaseAt=at; nextAt=until;
+      phase=value;phaseSerial++; phaseAt=at; nextAt=until;
       if(sound) signal(sound);
     }
     function startStep(at, sound=null) {
@@ -135,7 +135,7 @@
     function snapshot() {
       const at=finishedAt??vclock();
       const edge=phase==='prep' ? nextAt : Math.min(nextAt??Infinity,endLimit()||Infinity,mode==='emom'?emomEnd():Infinity);
-      return {phase,round:round+1,index:stepIndex,item:current(),rounds:full,goal,missed,paused:frozen!==null,
+      return {phase,phaseSerial,round:round+1,index:stepIndex,item:current(),rounds:full,goal,missed,paused:frozen!==null,
         elapsed:Math.max(0,Math.floor((at-activeAt)/1000)),left:Number.isFinite(edge)?Math.max(0,(edge-at)/1000):null,
         totalLeft:limit?Math.max(0,(activeAt+limit-Math.max(activeAt,at))/1000):null};
     }
@@ -186,7 +186,8 @@
     enableStyle();
     const sounds=options.sound ?? (()=>{try{return store.get('execTimerOptions',{}).sound!==false}catch(_){return true}})();
     if(sounds){try{if(typeof fujiUnlock==='function')fujiUnlock()}catch(_){}}
-    const engine=create(plan,()=>performance.now(),key=>{if(sounds&&typeof fujiCue==='function')fujiCue(key)});
+    const engine=create({...plan,prepSeconds:duPrepSeconds(plan.prepSeconds)},()=>performance.now(),key=>{if(sounds&&typeof fujiCue==='function')fujiCue(key)});
+    if(sounds)fujiCue('prep');
     const d=el('dialog','ducr');d.setAttribute('aria-label',options.micro?'Таймер микрошага':'Таймер комплекса');
     const shell=el('div','ducr-shell'), head=el('header','ducr-top'), headers=el('div'), label=el('div','ducr-eyebrow',options.micro?'Микрошаг дня':modeName[plan.mode]);
     const title=el('h2','',plan.name), close=el('button','btn','✕');close.type='button';close.setAttribute('aria-label','Закрыть таймер');
@@ -216,14 +217,14 @@
     }
     function dismiss(){if(!live)return;clearInterval(live.timer);live=null;d.close?.();d.remove();}
     let saving=false;
-    function abandon(){if(!saving&&confirm('Закрыть без сохранения результата и XP?'))dismiss();}
+    function abandon(){if(!saving&&confirm('Закрыть без сохранения результата и XP?')){if(sounds)duStopCues();dismiss();}}
     close.addEventListener('click',abandon);
     d.addEventListener('cancel',e=>{e.preventDefault();abandon();});
     const stepOK=btn('Готово',()=>{if(!engine.confirm(field.hidden?null:reps.value)){
       if(engine.snapshot().phase==='work'&&!engine.snapshot().paused){notice.hidden=false;notice.textContent='Укажи целое число повторений от 0 до 9999.';}
       update();return;
     }notice.hidden=true;update();},true);
-    const pause=btn('Пауза',()=>{engine.pause();update();});
+    const pause=btn('Пауза',()=>{if(engine.pause()&&sounds&&engine.snapshot().paused)duStopCues();update();});
     const end=btn(options.micro?'Закончить':'К итогам',()=>{if(options.micro&&engine.snapshot().phase==='work'){if(engine.snapshot().paused)engine.pause();engine.confirm(null);}engine.finish();update();});
     const save=btn('Сохранить результат',async()=>{
       if(save.disabled)return;
@@ -240,9 +241,11 @@
     },true);
     const discard=btn('Закрыть без записи',abandon);
     let previous='';
+    const voiceCounter={};
     function update(){
       engine.pump();
       const z=engine.snapshot(), it=z.item, summary=z.phase==='summary';
+      if(sounds&&!summary&&!z.paused&&z.left!==null)duCountOnce(voiceCounter,Math.ceil(z.left),String(z.phaseSerial));
       big.textContent=fmt(z.left??z.elapsed);
       elapsed.textContent='Общее время · '+fmt(z.elapsed);
       sub.textContent=z.totalLeft===null?'':'До конца · '+fmt(z.totalLeft);

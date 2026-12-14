@@ -9,6 +9,7 @@
     'pistol/box':['assets/micro-step-art/pistol-box.svg','Присед на одной ноге до высокой скамьи с опорой для руки.'],
     'flag/knees':['assets/micro-step-art/flag-knees.svg','Боковая планка на предплечье и согнутых коленях.'],
     'flag/side':['assets/micro-step-art/flag-side.svg','Боковая планка на предплечье и стопах.'],
+    'handstand/wall':['assets/skill-library/handstand-wall.webp','Стойка грудью к стене, ладони на полу и локти выпрямлены.'],
     'flag/reach':['assets/micro-step-art/flag-reach.svg','В боковой планке свободная рука вытянута над головой.']
   });
   const title=document.getElementById('duMicroName');
