@@ -1753,11 +1753,13 @@ function dailyTaskClock(task, now = Date.now()){
   const timer = task.timer;
   const start = timer?.startedAt ?? (task.endsAt ? task.endsAt - task.target*1000 : null);
   if(!Number.isFinite(start)) return {phase:'ready', left:task.target, label:sides ? 'Сторона 1 из 2' : 'Готов к старту'};
-  const elapsed = Math.max(0, ((timer?.pausedAt ?? now) - start) / 1000);
+  const effectiveNow=timer?.pausedAt??now;
+  const paused=Number.isFinite(timer?.pausedAt);
+  if(effectiveNow<start)return {phase:'prep',left:Math.ceil((start-effectiveNow)/1000),paused,label:'Подготовка'};
+  const elapsed = Math.max(0, (effectiveNow - start) / 1000);
   const secondStart = task.target + DAILY_SIDE_CHANGE_SECONDS;
   const total = sides ? secondStart + task.target : task.target;
   if(elapsed >= total) return {phase:'finished', left:0, label:sides ? 'Обе стороны пройдены' : 'Таймер завершён'};
-  const paused = Number.isFinite(timer?.pausedAt);
   if(elapsed < task.target){
     return {phase:'first', left:Math.ceil(task.target - elapsed), paused, label:sides ? 'Сторона 1 из 2' : 'Выполнение'};
   }
@@ -1785,6 +1787,9 @@ function refreshDailyClock(){
 const duDailyCue=new Map();
 function duRedlineChime(notes,volumeKey='beepVolume'){try{fujiUnlock();const ctx=audioCtx;if(!ctx)return;const play=()=>{if(ctx.state!=='running')return;const base=ctx.currentTime+.025,volume=duTimerVolume(volumeKey);for(const [freq,offset,duration] of notes){const t=base+offset,osc=ctx.createOscillator(),tone=ctx.createGain(),overtone=ctx.createOscillator(),shine=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(freq,t);overtone.type='sine';overtone.frequency.setValueAtTime(freq*2,t);tone.gain.setValueAtTime(.0001,t);tone.gain.linearRampToValueAtTime(.18*volume,t+.022);tone.gain.exponentialRampToValueAtTime(.0001,t+duration);shine.gain.setValueAtTime(.0001,t);shine.gain.linearRampToValueAtTime(.025*volume,t+.022);shine.gain.exponentialRampToValueAtTime(.0001,t+Math.min(duration,.16));osc.connect(tone);tone.connect(ctx.destination);overtone.connect(shine);shine.connect(ctx.destination);osc.start(t);osc.stop(t+duration+.01);overtone.start(t);overtone.stop(t+duration+.01);duCueNodes.push(osc,overtone);const cleanup=()=>{duCueNodes=duCueNodes.filter(node=>node!==osc&&node!==overtone);};osc.onended=cleanup;overtone.onended=cleanup;}};if(ctx.state==='running')play();else ctx.resume().then(play).catch(()=>{});}catch(e){}}
 function duDailyTaskSignal(kind,left=0){const cues={start:[[523,0,.16],[659,.12,.22]],resume:[[659,0,.2]],tick:left===1?[[784,0,.16],[988,.11,.22]]:[[659,0,.13]],switch:[[587,0,.14],[494,.12,.2]],phase:[[659,0,.14],[784,.12,.22]],finish:[[523,0,.14],[659,.12,.14],[784,.24,.14],[1047,.36,.32]]};duRedlineChime(cues[kind]||cues.phase);}
+function duDailyAudio(task){
+  return typeof task?.timer?.sound==='boolean'?task.timer.sound:store.get('execTimerOptions',{}).sound!==false;
+}
 function renderDailyTaskClocks(){
   const host = document.getElementById('dailyTaskList');
   const timed = (dailyState.days[dailyDate()]?.tasks || []).filter(task => !task.done && task.unit === 'seconds');
@@ -1799,10 +1804,10 @@ function renderDailyTaskClocks(){
     if(taskRow&&taskRow.dataset.phase!==clock.phase)taskRow.dataset.phase=clock.phase;
     const previous = dailyRenderedPhase.get(task.id);
     dailyRenderedPhase.set(task.id, clock.phase);
-    if(!clock.paused && clock.phase!=='ready' && clock.phase!=='finished' && clock.left>=1 && clock.left<=3 && store.get('execTimerOptions',{}).sound!==false){const k=task.id+':'+clock.phase+':'+clock.left; if(duDailyCue.get(task.id)!==k){duDailyCue.set(task.id,k);duDailyTaskSignal('tick',clock.left);}} else {duDailyCue.delete(task.id);}
+    if(!clock.paused && clock.phase!=='ready' && clock.phase!=='finished' && clock.left>=1 && clock.left<=3 && duDailyAudio(task)){const k=task.id+':'+clock.phase+':'+clock.left; if(duDailyCue.get(task.id)!==k){duDailyCue.set(task.id,k);duDailyTaskSignal('tick',clock.left);}} else {duDailyCue.delete(task.id);}
     if(previous && previous !== 'ready' && previous !== 'finished' && previous !== clock.phase){
       const options = store.get('execTimerOptions', {});
-      if(options.sound !== false) duDailyTaskSignal(clock.phase === 'switch' ? 'switch' : clock.phase === 'finished' ? 'finish' : 'phase');
+      if(duDailyAudio(task))duDailyTaskSignal(clock.phase==='finished'?'finish':clock.phase==='switch'?'switch':previous==='prep'?'start':'phase');
       if(options.vibration !== false && navigator.vibrate) navigator.vibrate(clock.phase === 'finished' ? [70,55,70] : 70);
     }
     entry.querySelector('[data-daily-left]').textContent = fmt(clock.left);
@@ -1811,7 +1816,7 @@ function renderDailyTaskClocks(){
     if(label.textContent !== phaseLabel) label.textContent = phaseLabel;
     const active = clock.phase !== 'ready' && clock.phase !== 'finished';
     const button = entry.querySelector('[data-daily-toggle]');
-    const action = active ? (clock.paused ? 'Продолжить' : 'Пауза') : (clock.phase === 'finished' ? 'Повторить' : 'Таймер');
+    const action = window.duOpenPersonalTimer?'Таймер':active ? (clock.paused ? 'Продолжить' : 'Пауза') : (clock.phase === 'finished' ? 'Повторить' : 'Таймер');
     if(button.textContent !== action){button.textContent=action;button.setAttribute('aria-label',action);button.title=action;}
     entry.querySelector('[data-daily-reset]').hidden = clock.phase === 'ready';
   }
@@ -1845,7 +1850,7 @@ function renderDailyTasks(){
         (!task.done && task.unit === 'seconds' ?
           '<div class="daily-timer"><div class="daily-phase-clock"><small data-daily-phase aria-live="polite"></small>'+
           '<b data-daily-left></b></div><div class="daily-timer-actions">'+
-          '<button class="btn btn-sm" data-daily-toggle onclick="toggleDailyTimer('+id+')"></button>'+
+          '<button class="btn btn-sm" data-daily-toggle onclick="window.duOpenPersonalTimer?window.duOpenPersonalTimer('+id+'):toggleDailyTimer('+id+')"></button>'+
           '<button class="btn btn-sm" data-daily-reset onclick="toggleDailyTimer('+id+',true)">Сброс</button></div></div>' : '')+
         '</div>';
     }).join('') : '<p class="note">'+(dailyState.pool.length&&!dailyState.pool.some(task=>task.active)?
@@ -1946,49 +1951,76 @@ async function completeDailyTask(id){
       if(!task||task.done)return false;
       task.done=true;
       if(task.unit==='seconds'){task.twoSides=dailyTaskTwoSides(task);task.elapsedSeconds=Number(task.target)*(task.twoSides?2:1);}
-      if(task.timer?.startedAt)task.startedAt=new Date(task.timer.actualStartedAt??task.timer.startedAt).toISOString();
+      const actual=task.timer?.actualStartedAt??task.timer?.startedAt;
+      if(Number.isFinite(actual)&&actual<=Date.now()&&dailyTaskClock(task).phase!=='prep')task.startedAt=new Date(actual).toISOString();
       task.completedAt=finishedAt;
       delete task.endsAt;delete task.timer;
       return true;
     });
-  }catch(e){toast('Не удалось сохранить задание. Повтори попытку.');renderDailyTasks();return;}
-  if(!changed){renderDailyTasks();return;}
+  }catch(e){toast('Не удалось сохранить задание. Повтори попытку.');renderDailyTasks();return false;}
+  if(!changed){renderDailyTasks();return false;}
   dailyRenderedPhase.delete(id);
   renderDailyTasks();duRefreshDailyExerciseLog();
   const planChanged=await duSyncDailyTaskPlans();
   if(planChanged){renderTrainings();renderWeek();renderMonth();renderStats();}
   updateXpUI();
+  return true;
 }
-
-async function toggleDailyTimer(id, reset = false){
-  const date=dailyDate(),now=Date.now();
+async function toggleDailyTimer(id, reset = false, config = null){
+  const date=dailyDate();
   let signal=null;
-  try{if(store.get('execTimerOptions',{}).sound!==false)fujiUnlock();}catch(_){}
+  const prior=dailyState.days[date]?.tasks.find(item=>item.id===id);
+  const wantsSound=typeof config?.sound==='boolean'?config.sound:duDailyAudio(prior);
+  try{if(wantsSound)fujiUnlock();}catch(_){}
   try{
-    if(await duDailyWrite(state=>{
+    const applied=await duDailyWrite(state=>{
+      // Take the clock reading at the actual transaction, after any storage wait.
+      const now=Date.now();
+      if(date!==dailyDate())return false;
       const task=state.days[date]?.tasks.find(item=>item.id===id);
       if(!task||task.done||task.unit!=='seconds')return false;
       const clock=dailyTaskClock(task,now);
       if(reset){delete task.timer;}
       else if(clock.phase==='ready'||clock.phase==='finished'){
-        task.timer={startedAt:now,pausedAt:null,actualStartedAt:now};signal='start';
+        const prep=[0,5,10,15].includes(config?.prep)?config.prep:0;
+        const start=now+prep*1000;
+        task.timer={startedAt:start,pausedAt:null,actualStartedAt:start};
+        if(typeof config?.sound==='boolean')task.timer.sound=config.sound;
+        signal=prep?null:'start';
       }else{
-        const start=task.timer?.startedAt??(task.endsAt-task.target*1000);
-        task.timer=clock.paused
-          ? {startedAt:start+now-task.timer.pausedAt,pausedAt:null,actualStartedAt:task.timer.actualStartedAt??start}
-          : {startedAt:start,pausedAt:now,actualStartedAt:task.timer.actualStartedAt??start};
-        if(clock.paused)signal='resume';
+        const timer=task.timer,start=timer?.startedAt??(task.endsAt-task.target*1000),actual=timer?.actualStartedAt??start;
+        if(clock.paused){
+          const wait=Math.max(0,now-timer.pausedAt);
+          task.timer={...timer,startedAt:start+wait,pausedAt:null,actualStartedAt:clock.phase==='prep'?actual+wait:actual};
+          signal='resume';
+        }else task.timer={...timer,startedAt:start,pausedAt:now,actualStartedAt:actual};
+        if(typeof config?.sound==='boolean')task.timer.sound=config.sound;
       }
       delete task.endsAt;
       if(exercises.some(exercise=>exercise.id===task.exId))task.twoSides=dailyTaskTwoSides(task);
       return true;
-    })){
-      if(reset)dailyRenderedPhase.delete(id);
-      if(signal&&store.get('execTimerOptions',{}).sound!==false)duDailyTaskSignal(signal);
+    });
+    if(applied){
+      if(reset){dailyRenderedPhase.delete(id);duDailyCue.delete(id);}
+      if(signal&&wantsSound)duDailyTaskSignal(signal);
     }
-  }catch(e){toast('Не удалось сохранить таймер');}
-  renderDailyTasks();
+    renderDailyTasks();
+    return applied;
+  }catch(e){toast('Не удалось сохранить таймер');renderDailyTasks();return false;}
 }
+async function setDailyTimerSound(id,enabled){
+  const date=dailyDate();
+  try{
+    if(enabled)fujiUnlock();
+    return await duDailyWrite(state=>{
+      const task=state.days[date]?.tasks.find(x=>x.id===id);
+      if(!task?.timer||task.done)return false;
+      task.timer.sound=enabled;
+      return true;
+    });
+  }catch(_){return false;}
+}
+
 async function openDailyTaskManager(){
   await refreshDailyTasks();
   const select=document.getElementById('dailyExercise');
