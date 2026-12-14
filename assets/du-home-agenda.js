@@ -28,7 +28,7 @@ window.duRenderHomeAgenda=function(home,date,rows){
  if(!agenda.length){home.replaceChildren(el('p','du-agenda-empty','На сегодня ничего не запланировано'));return;}
  const openOnDay=home.dataset.fullDay===day;
  const pending=agenda.filter(row=>!row.completed), completed=agenda.filter(row=>row.completed).reverse();
- const priority=document.body.dataset.duTheme==='slateMint'
+ const priority=['slateMint','coldRose'].includes(document.body.dataset.duTheme)
   ? [...pending.slice(0,1),...completed.slice(0,2),...pending.slice(1),...completed.slice(2)]
   : [...pending,...completed];
  const preview=new Set(priority.slice(0,3));

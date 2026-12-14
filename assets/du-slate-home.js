@@ -101,5 +101,5 @@
     }
     if(typeof renderHome==='function')renderHome();
   };
-  window.duSlateHome(document.body.dataset.duTheme==='slateMint');
+  window.duSlateHome(['slateMint','coldRose'].includes(document.body.dataset.duTheme));
 })();

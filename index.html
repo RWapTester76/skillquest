@@ -1310,7 +1310,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <script>(function(){const byDay=['assets/splash-week/splash-sunday-rest.jpeg','assets/splash-week/splash-monday-pushups.jpeg','assets/splash-week/splash-tuesday-step-ups.jpeg','assets/splash-week/splash-wednesday-deadlift.jpeg','assets/splash-week/splash-thursday-dips.jpeg','assets/splash-week/splash-friday-plank.jpeg','assets/splash-week/splash-saturday-run.jpeg'];const labels=['Воскресенье — отдых','Понедельник — отжимания','Вторник — зашагивание на платформу','Среда — становая тяга с гирей','Четверг — отжимания на брусьях','Пятница — планка с касанием плеч','Суббота — бег в гору'];const day=new Date().getDay(),image=document.getElementById('weeklySplashImage'),scene=image?.closest('.fs-scene');if(!image)return;image.alt=labels[day];image.onerror=function(){this.onerror=null;this.src='assets/redline_splash_23922_qc.png';};image.src=byDay[day];if(scene)scene.style.setProperty('--du-splash-bg','url("'+byDay[day]+'")');})();</script>
       
     </div>
-    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.85"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.85</small></div>
+    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.87"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.87</small></div>
     <h1>Лучше, чем вчера.</h1>
     <p>Сила. Движение. Рост.</p>
     <div class="fs-track" aria-hidden="true"><i></i></div>
@@ -1318,14 +1318,14 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <button class="fs-skip" onclick="fujiCue('start')">🔊 Проверить звук</button>
       <button class="fs-skip" onclick="fujiDismissSplash()">Начать →</button>
     </div>
-    <div class="fs-ver">REDLINE EDITION / v23.9.85</div>
+    <div class="fs-ver">REDLINE EDITION / v23.9.87</div>
   </div>
 </div>
 <div class="app">
   <header class="header">
     <div class="logo-wrap"><img class="fuji-head" src="assets/du21_avatar_redline_qc.png" alt="ДаВинчи">
       <div class="logo"><img class="du-mark" src="assets/du_stopwatch_redline_header.jpg" alt="ДУ · секундомер" width="40" height="40" style="width:clamp(34px,9.6vw,40px)!important;height:clamp(34px,9.6vw,40px)!important;object-fit:contain;border-radius:8px;background:#090909"></div>
-      <div class="logo-ver" id="logoVersion">v23.9.85</div>
+      <div class="logo-ver" id="logoVersion">v23.9.87</div>
     </div>
     <div class="xp-mini" onclick="navTo('v-stat')">
       <div class="xp-mini-lvl" id="headLvl">1</div>
@@ -2228,6 +2228,7 @@ const DEFAULT_SKILLS = [
 ];
 
 const THEMES = [
+{id:'coldRose',name:'Холодная роза',night:{bg:'#090f25',bg2:'#11182c',card:'#21263c',card2:'#322840',line:'#64506c',lineSoft:'#393853',txt:'#f7f4fb',mut:'#bec7de',acc:'#efafd2',acc2:'#cf87b6'},day:{bg:'#eef0f7',bg2:'#e5e9f4',card:'#f8f6fa',card2:'#eee3ed',line:'#c4afc2',lineSoft:'#d8cfdf',txt:'#26243a',mut:'#58536c',acc:'#813b63',acc2:'#6d2e56'}},
 {id:'slateMint',name:'Сланец и мята',night:{bg:'#111a23',bg2:'#17232d',card:'#202d38',card2:'#263745',line:'#374e5d',lineSoft:'#324452',txt:'#eef6fa',mut:'#b1c2cf',acc:'#7fe8cc',acc2:'#57c9ad'},day:{bg:'#f3f6f7',bg2:'#e4eef0',card:'#ffffff',card2:'#eaf3f3',line:'#c7d7dc',lineSoft:'#dbe7ea',txt:'#1b3341',mut:'#4c6672',acc:'#107867',acc2:'#075b4c'}},
 {id:'redline',name:'Redline',night:{bg:'#090a0d',bg2:'#101114',card:'#16181c',card2:'#1f2227',line:'#34383e',lineSoft:'#292d32',txt:'#f4f4f5',mut:'#9a9da3',acc:'#ef233c',acc2:'#b5122c'},day:{bg:'#f1f1f2',bg2:'#e8e8ea',card:'#ffffff',card2:'#f6f6f7',line:'#d1d1d6',lineSoft:'#e1e1e4',txt:'#17181a',mut:'#64666a',acc:'#c91530',acc2:'#971127'}},
 {id:'davinci',name:'ДаВинчи',night:{bg:'#0b0c12',bg2:'#12131d',card:'#191b27',card2:'#232638',line:'#36394e',lineSoft:'#292c3c',txt:'#f5f5ff',mut:'#a6abc3',acc:'#a78bfa',acc2:'#6366f1'},day:{bg:'#f2f3fa',bg2:'#e7e9f4',card:'#ffffff',card2:'#eef0f8',line:'#cdd1e5',lineSoft:'#dfe2ef',txt:'#17192b',mut:'#626780',acc:'#6842ce',acc2:'#4149bd'}},
@@ -2412,8 +2413,13 @@ if(!store.get('davinciEditionMigrated',false)){themeId='davinci';store.set('davi
 if(!store.get('duRedlinePrimaryV1',false)){if(themeId==='davinci')themeId='redline';store.set('duRedlinePrimaryV1',true,true);}
 // Apply this trial once to the previous default; explicit alternative themes remain selected.
 if(!store.get('duSlateTrialApplied',false)){
-  if(themeId==='redline'){themeId='slateMint';store.set('themeId','slateMint',true);}
+  if(themeId==='redline'){themeId='coldRose';store.set('themeId','coldRose',true);}
   store.set('duSlateTrialApplied',true,true);
+}
+// The selected trial gets the new palette once. Redline and other explicit choices stay put.
+if(!store.get('duColdRoseTrialApplied',false)){
+  if(themeId==='slateMint' && store.set('themeId','coldRose',true))themeId='coldRose';
+  store.set('duColdRoseTrialApplied',true,true);
 }
 let themeMode = store.get('themeMode', 'dark');
 let currentExMedia = [];
@@ -2742,7 +2748,7 @@ function applyTheme(){
   setVar('--grad', 'linear-gradient(135deg,'+vars.acc+','+vars.acc2+')');
   document.body.setAttribute('data-mode', themeMode);
   body.dataset.duTheme=themeId;
-  window.duSlateHome?.(themeId==='slateMint');
+  window.duSlateHome?.(themeId==='slateMint'||themeId==='coldRose');
   const meta = document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content', vars.bg);
   renderThemes();
@@ -2756,7 +2762,7 @@ function toggleDayNight(){
 function renderThemes(){
   const el = document.getElementById('themesGrid'); if(!el) return;
   el.innerHTML = THEMES.map(t => {
-    const v = t.night;
+    const v = themeMode === 'light' ? t.day : t.night;
     const on = t.id === themeId;
     return '<div class="theme-tile '+(on?'on':'')+'" onclick="setTheme(\''+t.id+'\')">'+
       '<div class="swatch"><div style="background:'+v.bg+'"></div><div style="background:'+v.acc+'"></div><div style="background:'+v.acc2+'"></div></div>'+
@@ -4745,7 +4751,7 @@ function renderSkillXp(){
 }
 </script>
 <link rel="stylesheet" href="assets/du-home-agenda.css?v=23.9.85">
-<script src="assets/du-home-agenda.js?v=23.9.85"></script>
+<script src="assets/du-home-agenda.js?v=23.9.87"></script>
 <script src="assets/du-personal-tasks-storage.js?v=23.9.85"></script>
 <script src="assets/du-voice-clips.js?v=23.9.85"></script>
 <script src="assets/script-0bec12f0115c5ec9.js?v=23.9.85"></script>
@@ -5490,7 +5496,7 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
 }
 @media(max-width:380px){nav.nav-bottom .du-brand-nav{flex-basis:24px!important;width:24px!important;height:24px!important}}
 </style>
-<script id="du-v23942-version-label">(()=>{const v='v23.9.85',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.85');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
+<script id="du-v23942-version-label">(()=>{const v='v23.9.87',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.87');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
 
 
 <style id="du-v23940-front-lever">
@@ -6015,7 +6021,7 @@ openFujiFrame=function(btn){
 </script>
 <link rel="stylesheet" href="assets/du-skill-library.css?v=23.9.85">
 <script src="assets/du-skill-library.js?v=23.9.85"></script>
-<link rel="stylesheet" href="assets/du-slate-home.css?v=23.9.85">
-<script src="assets/du-slate-home.js?v=23.9.85"></script>
+<link rel="stylesheet" href="assets/du-slate-home.css?v=23.9.87">
+<script src="assets/du-slate-home.js?v=23.9.87"></script>
 </body>
 </html>
