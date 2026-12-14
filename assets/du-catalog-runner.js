@@ -204,6 +204,12 @@
     }
     content.append(phaseLine,stepTitle,dose,hint,field,rlist);
     if(options.micro&&options.microQuality)content.append(qualityLabel);
+    if(options.micro&&options.microDetail&&typeof window.duMicroArt?.render==='function'){
+      const preview=el('details','ducr-micro-technique'),previewBody=el('div');
+      preview.append(el('summary','','Техника'),previewBody);
+      try{window.duMicroArt.render(previewBody,options.microDetail);content.append(preview);}
+      catch(e){console.error('Micro-step art',e);}
+    }
     const controls=el('div','ducr-actions');
     function btn(text,fn,primary=false){
       const b=el('button',primary?'btn btn-primary':'btn',text);b.type='button';b.addEventListener('click',fn);controls.append(b);return b;
@@ -243,7 +249,8 @@
       rounds.hidden=!!options.micro;
       rounds.textContent=(summary?'':'Круг '+Math.min(z.round,z.goal)+(Number.isFinite(z.goal)?' / '+z.goal:'')+' · ')+(summary?'Завершено кругов: ':'готово: ')+z.rounds+(z.missed?' · пропущено: '+z.missed:'');
       pause.textContent=z.paused?'Продолжить':'Пауза';
-      pause.hidden=end.hidden=summary;
+      pause.hidden=summary||!!(options.micro&&options.microSingleHold);
+      end.hidden=summary||!!(options.micro&&options.microSingleHold&&z.phase==='prep');
       save.hidden=discard.hidden=!summary;
       qualityLabel.hidden=!summary;
       stepOK.hidden=!!options.micro||z.phase!=='work';stepOK.disabled=z.paused;

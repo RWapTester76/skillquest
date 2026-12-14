@@ -1,0 +1,8 @@
+.du-agenda-list{list-style:none;padding:0;margin:6px 0 9px}
+.du-agenda-row{display:grid;grid-template-columns:45px minmax(0,1fr) max-content;gap:7px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line-soft,var(--line))}
+.du-agenda-time{align-self:start;padding-top:5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--txt);line-height:1.25}
+.du-agenda-detail{min-width:0;padding:4px 0;color:var(--txt);overflow-wrap:anywhere;line-height:1.27}
+.du-agenda-detail small,.du-agenda-time small{display:block;color:var(--mut);font-weight:500;line-height:1.2;margin-top:3px}
+.du-agenda-row.is-done .du-agenda-detail{grid-column:2/-1}
+.du-agenda-start.btn{width:auto;min-width:48px;min-height:44px;padding:4px 6px;font-size:12px}
+.du-agenda-empty{margin:8px 0 12px}

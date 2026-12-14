@@ -1,0 +1,12 @@
+.du-micro-visual:empty{display:none}
+.du-micro-visual{margin:8px 0}
+.du-micro-art-button{box-sizing:border-box;display:grid;gap:4px;width:100%;padding:5px;border:1px solid var(--line,#444);border-radius:11px;background:#14151b;color:#f5f5f8;cursor:zoom-in}
+.du-micro-art-button img{display:block;width:100%;height:clamp(92px,27vw,122px);object-fit:contain}
+.du-micro-art-button span{font-size:.72rem;color:#dddde5}
+.du-micro-art-button:focus-visible{outline:2px solid var(--acc,#f25058);outline-offset:2px}
+.du-micro-art-dialog{box-sizing:border-box;max-width:min(94vw,630px);width:100%;max-height:90dvh;overflow:auto;margin:auto;padding:14px;border:1px solid var(--line,#444);border-radius:14px;background:var(--card,#17181c);color:var(--txt,#fff)}
+.du-micro-art-dialog::backdrop{background:#000c}
+.du-micro-art-dialog h3{margin:0 0 8px;font-size:1.05rem}
+.du-micro-art-dialog img{display:block;width:100%;max-height:59dvh;object-fit:contain;background:#14151b;border-radius:8px}
+.du-micro-art-dialog p{font-size:.87rem;line-height:1.35}
+.du-micro-art-dialog .btn{width:100%;min-height:44px}

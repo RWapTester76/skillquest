@@ -1,0 +1,55 @@
+(() => {
+  'use strict';
+  const art=Object.freeze({
+    'lever/hollow':['assets/micro-step-art/lever-hollow.svg','Лёжа на спине: для лёгкого варианта согни колени и оставь поясницу у пола.'],
+    'lever/active':['assets/micro-step-art/lever-active.svg','Вис на прямых руках. Если тяжело, оставь часть веса на ногах.'],
+    'lever/scapular':['assets/micro-step-art/lever-scapular.svg','На перекладине корпус немного поднимается движением лопаток, локти не сгибаются.'],
+    'pistol/sit':['assets/micro-step-art/pistol-sit.svg','Сядь на высокую опору и встань. Обе стопы на полу.'],
+    'pistol/support':['assets/micro-step-art/pistol-support.svg','Неглубокий присед на одной ноге с рукой на неподвижной опоре.'],
+    'pistol/box':['assets/micro-step-art/pistol-box.svg','Присед на одной ноге до высокой скамьи с опорой для руки.'],
+    'flag/knees':['assets/micro-step-art/flag-knees.svg','Боковая планка на предплечье и согнутых коленях.'],
+    'flag/side':['assets/micro-step-art/flag-side.svg','Боковая планка на предплечье и стопах.'],
+    'flag/reach':['assets/micro-step-art/flag-reach.svg','В боковой планке свободная рука вытянута над головой.']
+  });
+  const title=document.getElementById('duMicroName');
+  const card=document.getElementById('duMicro');
+  if(!title||!card)return;
+  const make=(tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;return el;};
+  let host=document.getElementById('duMicroVisual');
+  if(!host){host=make('div','du-micro-visual');host.id='duMicroVisual';title.after(host);}
+  const dialog=make('dialog','du-micro-art-dialog');
+  const heading=make('h3');heading.id='duMicroArtTitle';dialog.setAttribute('aria-labelledby',heading.id);
+  const close=make('button','btn');close.type='button';close.textContent='Закрыть';
+  close.addEventListener('click',()=>dialog.close());
+  const big=make('img'),description=make('p');
+  dialog.append(heading,big,description,close);
+  document.body.append(dialog);
+  function open(info,name){
+    if(dialog.open)return;
+    heading.textContent=name||'Техника упражнения';
+    big.src=info[0];big.alt=info[1];
+    description.textContent=info[1];
+    dialog.showModal();
+  }
+  function render(target,step){
+    if(!target||!step)return;
+    const token=step.route+'/'+step.step;
+    if(target.dataset.artStep===token)return;
+    target.dataset.artStep=token;
+    target.replaceChildren();
+    const info=art[token];
+    if(!info)return;
+    const button=make('button','du-micro-art-button');button.type='button';
+    button.setAttribute('aria-label','Увеличить рисунок: '+(step.name||'техника упражнения'));
+    button.setAttribute('aria-haspopup','dialog');
+    const thumb=make('img');thumb.alt=info[1];thumb.decoding='async';thumb.src=info[0];
+    const hint=make('span');hint.textContent='Увеличить рисунок';
+    thumb.addEventListener('error',()=>{if(button.parentElement===target)button.remove();},{once:true});
+    button.append(thumb,hint);
+    button.addEventListener('click',()=>open(info,step.name));
+    target.append(button);
+  }
+  window.duMicroArt=Object.freeze({render});
+  document.addEventListener('du:micro-step',e=>render(host,e.detail));
+  if(card.dataset.route&&card.dataset.step)render(host,{route:card.dataset.route,step:card.dataset.step,name:title.textContent});
+})();

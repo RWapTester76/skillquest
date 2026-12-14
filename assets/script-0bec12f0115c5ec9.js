@@ -932,7 +932,7 @@ function buildDB(){
     starterInstalled, duHealth:duData(), dailyTasks:dailyState, duFrontLeverV1:store.get('duFrontLeverV1',null), fujiHistory:store.get('fujiHistory',[]), profile:{...profile}};
 }
 async function exportDB(){
-  const fresh=await duRefreshCalendarHistory();
+  const [fresh,tasksFresh]=await Promise.all([duRefreshCalendarHistory(),refreshDailyTasks()]);
   const data = JSON.stringify(buildDB(), null, 2);
   const blob = new Blob([data], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -940,7 +940,7 @@ async function exportDB(){
   a.href = url; a.download = 'du-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(()=>URL.revokeObjectURL(url), 1000);
-  toast(fresh?'Файл скачан':'Файл скачан. Свежая история календаря недоступна.');
+  toast(fresh&&tasksFresh?'Файл скачан':'Файл скачан. Часть свежих данных недоступна.');
 }
 let pendingBackup = null;
 
@@ -1003,15 +1003,6 @@ async function applyBackupChoice(mode){
       }
       if(!merge)write('duHealth',duNormalize(data.duHealth));
       if(!merge||data.duRecovery){const clean={};for(const [k,v] of Object.entries(data.duRecovery||{})){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||typeof v!=='object')continue;const valid=x=>Number.isInteger(x)&&x>=1&&x<=5?x:null;clean[k]={energy:valid(v.energy),sleep:valid(v.sleep),fatigue:valid(v.fatigue)};}write('duRecovery',merge?{...clean,...du232Data()}:clean);}
-      if(data.dailyTasks || !merge){
-        const incoming=readDailyState(data.dailyTasks);
-        const state=merge?structuredClone(dailyState):incoming;
-        if(merge){
-          const ids=new Set(state.pool.map(task=>task.id));
-          state.pool.push(...incoming.pool.filter(task=>!ids.has(task.id)));
-        }
-        persistDailyState(state);
-      }
       write('zones', zones); write('gears', gears); write('skills', skills);
       write('exercises', exercises); write('complexes', complexes);
       write('weightLog', weightLog);
@@ -1043,11 +1034,35 @@ async function applyBackupChoice(mode){
         return {trainings:plans,completions:history,prs:{...data.prs,...state.prs},fujiHistory:[...combined.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)))};
       });
       if(!imported.ok)return;
+      if(data.dailyTasks||!merge){
+        const incoming=readDailyState(data.dailyTasks);
+        try{
+          await duDailyWrite(state=>{
+            if(!merge){Object.assign(state,incoming);return true;}
+            const ids=new Set(state.pool.map(task=>task.id));
+            state.pool.push(...incoming.pool.filter(task=>!ids.has(task.id)));
+            for(const [date,day] of Object.entries(incoming.days)){
+              const existing=state.days[date];
+              if(!existing){state.days[date]=day;continue;}
+              const tasks=new Map(existing.tasks.map(task=>[task.id,task]));
+              for(const task of day.tasks){
+                const prior=tasks.get(task.id);
+                if(!prior||(!prior.done&&task.done))tasks.set(task.id,task);
+              }
+              existing.tasks=[...tasks.values()];
+            }
+            return true;
+          });
+          await refreshDailyTasks();
+          await duSyncDailyTaskPlans();
+        }catch(e){toast('Импорт частичный: личные задания не удалось записать.');return;}
+      }
       installBonePack();
 installFujiPack(); installCindy(); installKettlebellAmrap(); installBronson(); ensureXpMaps(); applyTheme(); renderAll(); toast('Импорт готов');
   } catch(err){ toast('Ошибка: '+err.message); }
 }
 async function shareDB(){
+  if(!await refreshDailyTasks()){toast('Личные задания недоступны. Для частичной копии используй «Скачать».');return;}
   if(!duCalendarHydrated){toast('История ещё не открылась. Для копии используй «Скачать».');return;}
   const data = JSON.stringify(buildDB(), null, 2);
   const file = new File([data], 'du.json', {type:'application/json'});
@@ -1060,6 +1075,7 @@ async function shareDB(){
   } else toast('Share недоступен');
 }
 async function copyDB(){
+  if(!await refreshDailyTasks()){toast('Личные задания недоступны. Для частичной копии используй «Скачать».');return;}
   if(!duCalendarHydrated){toast('История ещё не открылась. Для копии используй «Скачать».');return;}
   const data = JSON.stringify(buildDB());
   try { await navigator.clipboard.writeText(data); toast('Скопировано'); }
@@ -1081,6 +1097,7 @@ async function resetAll(){
   try {
     const result=await duMutateCalendar(()=>({trainings:[],completions:{},fujiHistory:[],prs:{}}));
     if(!result.ok)return;
+    await duDailyWrite(state=>{Object.assign(state,{pool:[],days:{},count:3});return true;});
     for(const key of duResetLocalKeys)localStorage.removeItem(key);
     location.reload();
   } catch(error) {
@@ -1629,12 +1646,14 @@ const DAILY_REWARD = 2;
 const DAILY_PENALTY = 0;
 let dailyState = {pool:[],days:{},count:3};
 let dailyTimerHandle = null;
+let duDailyQueue=Promise.resolve(),duDailyRefresh=null,duDailyStoreIssue=false,duDailyLastAttempt=0,duDailyChannel=null;
+try{ if(window.BroadcastChannel)duDailyChannel=new BroadcastChannel('du-personal-tasks'); }catch(_){}
 
 function readDailyState(value){
   if(!value || typeof value !== 'object') return {pool:[],days:{},count:3};
   const pool = Array.isArray(value.pool) ? value.pool.filter(t => t && typeof t.id==='string' &&
-    typeof t.name==='string' && Number.isFinite(t.target) && t.target>0 &&
-    ['seconds','reps'].includes(t.unit)).map(t => ({...t,active:t.active!==false})) : [];
+    typeof t.name==='string' && (typeof t.target==='number'||typeof t.target==='string') && Number.isFinite(Number(t.target)) && Number(t.target)>0 &&
+    ['seconds','reps'].includes(t.unit)).map(t => ({...t,target:Number(t.target),active:t.active!==false})) : [];
   const days = {};
   for(const [date,day] of Object.entries(value.days || {})){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || !day || !Array.isArray(day.tasks)) continue;
@@ -1643,109 +1662,76 @@ function readDailyState(value){
   return {pool,days,count:Math.max(1,Math.min(10,Math.round(Number(value.count)||3)))};
 }
 
-function persistDailyState(state, delta=0, label=''){
-  // A recoverable absolute snapshot makes an interrupted XP write replayable.
-  if(!replayDailyJournal())throw Error('Daily journal still pending');
-  delta=0;
-  const nextTotal = totalXp;
-  const actual = Math.round((nextTotal-totalXp)*100)/100;
-  const log = actual ? [{date:new Date().toISOString(),name:label,xp:actual},...xpLog].slice(0,50) : xpLog;
-  const journal = {state,totalXp:nextTotal,xpLog:log};
-  localStorage.setItem('as2_dailyJournal',JSON.stringify(journal));
-  applyDailyJournal(journal);
-  localStorage.removeItem('as2_dailyJournal');
-}
-
-function applyDailyJournal(journal){
-  localStorage.setItem('as2_dailyTasks',JSON.stringify(journal.state));
-  localStorage.setItem('as2_totalXp',JSON.stringify(journal.totalXp));
-  localStorage.setItem('as2_xpLog',JSON.stringify(journal.xpLog));
-  dailyState = readDailyState(journal.state);
-  totalXp = journal.totalXp;
-  xpLog = journal.xpLog;
-}
-
-function replayDailyJournal(){
-  const pending=store.get('dailyJournal',null);
-  if(!pending||!Number.isFinite(pending.totalXp)||!Array.isArray(pending.xpLog))return true;
-  try{
-    applyDailyJournal(pending);
-    localStorage.removeItem('as2_dailyJournal');
-    return true;
-  }catch(_){
-    // The pending snapshot is already on disk. Keep it as the source until replay can finish.
-    dailyState=readDailyState(pending.state);
-    totalXp=pending.totalXp;
-    xpLog=pending.xpLog;
-    return false;
-  }
-}
-function initDailyTasks(){
-  dailyState = readDailyState(store.get('dailyTasks',null));
-  refreshDailyTasks();
-  document.addEventListener('visibilitychange',() => {if(!document.hidden){ refreshDailyClock(); refreshDailyTasks(); }});
-  dailyTimerHandle = setInterval(refreshDailyClock,250);
-  window.addEventListener('storage', event => {
-    if(event.key === 'as2_dailyTasks') refreshDailyTasks();
+function duDailyWrite(edit){
+  const job=duDailyQueue.then(async()=>{
+    let applied=false;
+    const saved=await window.duPersonalTasksStorage.mutate(raw=>{
+      const state=readDailyState(raw);
+      if(!edit(state))return raw;
+      applied=true;return state;
+    });
+    dailyState=readDailyState(saved.value);
+    duDailyStoreIssue=false;
+    if(saved.changed)duDailyChannel?.postMessage('changed');
+    return applied;
+  }).catch(e=>{
+    duDailyStoreIssue=true;
+    console.warn('Personal tasks storage failed',e);
+    throw e;
   });
+  duDailyQueue=job.catch(()=>{});
+  return job;
 }
 
 function dailyDate(){
   const now = new Date();
   return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
 }
-
-function refreshDailyTasks(fillToday=false){
-  if(!replayDailyJournal()){renderDailyTasks();return;}
-  dailyState=readDailyState(store.get('dailyTasks',dailyState));
-  totalXp=store.get('totalXp',totalXp);
-  xpLog=store.get('xpLog',xpLog);
-  const today = dailyDate();
-  const state = structuredClone(dailyState);
-  let changed = false;
-  for(const [date,day] of Object.entries(state.days)){
-    if(date >= today || day.settled) continue;
-    day.settled = true;
-    changed = true;
+function duDailyAssign(state,fillExisting=false){
+  const today=dailyDate(),active=state.pool.filter(task=>task.active);
+  let changed=false,day=state.days[today];
+  for(const [date,prev] of Object.entries(state.days)){
+    if(date<today&&!prev.settled){prev.settled=true;changed=true;}
   }
-  const active = state.pool.filter(task => task.active);
-  if(!state.days[today] && active.length){
-    const dates = Object.keys(state.days).filter(date => date<today).sort();
-    const previous = new Set(state.days[dates.at(-1)]?.tasks.map(task => task.poolId) || []);
-    const shuffle = list => {
-      for(let i=list.length-1;i>0;i--){
-        const j=Math.floor(Math.random()*(i+1));
-        [list[i],list[j]]=[list[j],list[i]];
-      }
-      return list;
+  if(active.length&&(!day||!day.tasks.length||fillExisting)){
+    const missing=Math.max(0,state.count-(day?.tasks.length||0));
+    if(!missing)return changed;
+    const previousDate=Object.keys(state.days).filter(date=>date<today).sort().at(-1);
+    const previous=new Set(state.days[previousDate]?.tasks.map(task=>task.poolId)||[]);
+    const issued=new Set(day?.tasks.map(task=>task.poolId)||[]);
+    const available=active.filter(task=>!issued.has(task.id));
+    const shuffle=items=>{
+      for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}
+      return items;
     };
-    const choices = [...shuffle(active.filter(task=>!previous.has(task.id))),
-      ...shuffle(active.filter(task=>previous.has(task.id)))].slice(0,state.count);
-    state.days[today] = {settled:false,tasks:choices.map(task=>({
-      id:uid(),poolId:task.id,exId:task.exId,name:task.name,target:task.target,unit:task.unit,
-      twoSides:exercises.some(e=>e.id===task.exId) || typeof task.twoSides === 'boolean' ? dailyTaskTwoSides(task) : undefined,
-      reward:DAILY_REWARD,penalty:DAILY_PENALTY,done:false
-    }))};
-    changed = true;
-  }
-  if(fillToday && state.days[today]){
-    const day=state.days[today];
-    const used=new Set(day.tasks.map(task=>task.poolId));
-    const extra=active.filter(task=>!used.has(task.id)).sort(()=>Math.random()-.5);
-    for(const task of extra.slice(0,Math.max(0,state.count-day.tasks.length))){
-      day.tasks.push({id:uid(),poolId:task.id,exId:task.exId,name:task.name,target:task.target,unit:task.unit,
-        twoSides:exercises.some(e=>e.id===task.exId) || typeof task.twoSides === 'boolean' ? dailyTaskTwoSides(task) : undefined,
-      reward:DAILY_REWARD,penalty:DAILY_PENALTY,done:false});
+    const choices=[...shuffle(available.filter(task=>!previous.has(task.id))),
+      ...shuffle(available.filter(task=>previous.has(task.id)))].slice(0,missing);
+    if(choices.length){
+      if(!day)day=state.days[today]={settled:false,tasks:[]};
+      for(const task of choices)day.tasks.push({id:uid(),poolId:task.id,exId:task.exId,name:task.name,target:task.target,unit:task.unit,
+        twoSides:dailyTaskTwoSides(task),reward:DAILY_REWARD,penalty:DAILY_PENALTY,done:false});
       changed=true;
     }
   }
-  if(changed){
-    try{
-      persistDailyState(state,0,'Задания на сегодня');
-      updateXpUI();
-    }catch(e){console.error(e);return;}
-  }
+  return changed;
+}
+
+async function initDailyTasks(){
+  dailyState=readDailyState(window.duPersonalTasksStorage.legacy());
   renderDailyTasks();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDailyClock();refreshDailyTasks();}});
+  dailyTimerHandle=setInterval(refreshDailyClock,250);
+  if(duDailyChannel)duDailyChannel.onmessage=()=>refreshDailyTasks();
+  return refreshDailyTasks();
+}
+function refreshDailyTasks(){
+  if(duDailyRefresh)return duDailyRefresh;
+  duDailyLastAttempt=Date.now();
+  duDailyRefresh=duDailyWrite(duDailyAssign).then(()=>true).catch(()=>false).finally(()=>{
+    duDailyRefresh=null;renderDailyTasks();
+    if(document.getElementById('m-daily-tasks')?.classList.contains('on'))renderDailyPool();
+  });
+  return duDailyRefresh;
 }
 
 const DAILY_SIDE_CHANGE_SECONDS = 5;
@@ -1790,7 +1776,7 @@ function refreshDailyClock(){
     else { renderWeek(); renderMonth(); renderTrainings(); }
   }
   if(today !== dailyClockDate){
-    refreshDailyTasks();
+    if(Date.now()-duDailyLastAttempt>2000)refreshDailyTasks();
     return;
   }
   renderDailyTaskClocks();
@@ -1802,6 +1788,7 @@ function duDailyTaskSignal(kind,left=0){const cues={start:[[523,0,.16],[659,.12,
 function renderDailyTaskClocks(){
   const host = document.getElementById('dailyTaskList');
   const timed = (dailyState.days[dailyDate()]?.tasks || []).filter(task => !task.done && task.unit === 'seconds');
+  if(!host)return;
   const visible = [...host.querySelectorAll('.daily-timer')];
   const now = Date.now();
   for(const [index, task] of timed.entries()){
@@ -1837,6 +1824,11 @@ function renderDailyTasks(){
   const tasks = dailyState.days[today]?.tasks || [];
   const done = tasks.filter(task => task.done).length;
   document.getElementById('dailyTaskCount').textContent = done+'/'+tasks.length;
+  const status=document.getElementById('duDailyStatus');
+  if(status){
+    status.hidden=!duDailyStoreIssue;
+    status.textContent=duDailyStoreIssue?'Хранилище заданий недоступно. Сохранённые данные не очищай.':'';
+  }
   document.getElementById('dailyJumpCount').textContent = done+'/'+tasks.length;
   const signature = JSON.stringify([today, dailyState.count, tasks.map(task =>
     [task.id,task.name,task.target,task.unit,task.reward,task.done,dailyTaskTwoSides(task)])]);
@@ -1854,7 +1846,9 @@ function renderDailyTasks(){
           '<button class="btn btn-sm" data-daily-toggle onclick="toggleDailyTimer('+id+')"></button>'+
           '<button class="btn btn-sm" data-daily-reset onclick="toggleDailyTimer('+id+',true)">Сброс</button></div></div>' : '')+
         '</div>';
-    }).join('') : '<p class="note">Добавь упражнения в список. Приложение выберет до '+dailyState.count+' заданий на день.</p>';
+    }).join('') : '<p class="note">'+(dailyState.pool.length&&!dailyState.pool.some(task=>task.active)?
+      'Все твои задания на паузе. Включи нужные в настройках.':
+      'Добавь упражнения в свой список. Из него приложение выберет до '+dailyState.count+' заданий на день.')+'</p>';
   }
   renderDailyTaskClocks();
 }
@@ -1909,7 +1903,8 @@ function duDailyExerciseRows(key){
       return;
     }
     const ex=exercises.find(x=>x.id===item.exId),name=ex?.name||item.exName||item.name||'Упражнение';
-    add(name,rounds?rounds+' круг. · '+doseOf(item):doseOf(item),source,item.exId||ex?.id||null);
+    const dose=window.duMicroDoseText?.(item)||doseOf(item);
+    add(name,rounds?rounds+' круг. · '+dose:dose,source,item.exId||ex?.id||null);
   };
   for(const task of dailyState.days[key]?.tasks||[])if(task.done){
     const dose=task.unit==='seconds'?Number(task.target)+' сек'+(task.twoSides?' · ×2 стороны':''):Number(task.target)+' повт.';
@@ -1941,54 +1936,59 @@ function duRenderDailyExerciseLog(key){
 function duOpenDailyExerciseLog(key){duDailyLogDateKey=key||isoDate(new Date());duRenderDailyExerciseLog(duDailyLogDateKey);openModal('m-du-daily-log');}
 function duRefreshDailyExerciseLog(){if(document.getElementById('m-du-daily-log')?.classList.contains('on'))duRenderDailyExerciseLog(duDailyLogDateKey);}
 async function completeDailyTask(id){
-  refreshDailyTasks();
-  const state = structuredClone(dailyState);
-  const task = state.days[dailyDate()]?.tasks.find(item=>item.id===id);
-  if(!task || task.done) return;
-  task.done = true;
-  if(task.unit==='seconds'){task.twoSides=dailyTaskTwoSides(task);task.elapsedSeconds=Number(task.target)*(task.twoSides?2:1);}
-  if(task.timer?.startedAt)task.startedAt=new Date(task.timer.actualStartedAt??task.timer.startedAt).toISOString();
-  task.completedAt = new Date().toISOString();
-  delete task.endsAt;
-  delete task.timer;
-  dailyRenderedPhase.delete(task.id);
+  const date=dailyDate(),finishedAt=new Date().toISOString();
+  let changed;
   try{
-    persistDailyState(state,task.reward,'Задание: '+task.name);
-    
-    const planChanged=await duSyncDailyTaskPlans();
-    if(planChanged){renderTrainings();renderWeek();renderMonth();renderStats();}
-    updateXpUI();
-    renderDailyTasks();
-    duRefreshDailyExerciseLog();
-  }catch(e){toast('Не удалось сохранить задание');console.error(e);}
+    changed=await duDailyWrite(state=>{
+      const task=state.days[date]?.tasks.find(item=>item.id===id);
+      if(!task||task.done)return false;
+      task.done=true;
+      if(task.unit==='seconds'){task.twoSides=dailyTaskTwoSides(task);task.elapsedSeconds=Number(task.target)*(task.twoSides?2:1);}
+      if(task.timer?.startedAt)task.startedAt=new Date(task.timer.actualStartedAt??task.timer.startedAt).toISOString();
+      task.completedAt=finishedAt;
+      delete task.endsAt;delete task.timer;
+      return true;
+    });
+  }catch(e){toast('Не удалось сохранить задание. Повтори попытку.');renderDailyTasks();return;}
+  if(!changed){renderDailyTasks();return;}
+  dailyRenderedPhase.delete(id);
+  renderDailyTasks();duRefreshDailyExerciseLog();
+  const planChanged=await duSyncDailyTaskPlans();
+  if(planChanged){renderTrainings();renderWeek();renderMonth();renderStats();}
+  updateXpUI();
 }
 
-function toggleDailyTimer(id, reset = false){
-  refreshDailyTasks();
-  const state = structuredClone(dailyState);
-  const task = state.days[dailyDate()]?.tasks.find(item => item.id === id);
-  if(!task || task.done || task.unit !== 'seconds') return;
-  const now = Date.now();
-  const clock = dailyTaskClock(task, now);
-  if(reset){
-    delete task.timer;
-    dailyRenderedPhase.delete(id);
-  } else if(clock.phase === 'ready' || clock.phase === 'finished'){
-    task.timer = {startedAt:now,pausedAt:null,actualStartedAt:now};
-    if(store.get('execTimerOptions', {}).sound !== false) duDailyTaskSignal('start');
-  } else {
-    const start = task.timer?.startedAt ?? (task.endsAt - task.target*1000);
-    task.timer = clock.paused
-      ? {startedAt:start + now - task.timer.pausedAt,pausedAt:null,actualStartedAt:task.timer.actualStartedAt??start}
-      : {startedAt:start,pausedAt:now,actualStartedAt:task.timer.actualStartedAt??start};
-    if(clock.paused && store.get('execTimerOptions', {}).sound !== false) duDailyTaskSignal('resume');
-  }
-  delete task.endsAt;
-  if(exercises.some(exercise => exercise.id === task.exId)) task.twoSides = dailyTaskTwoSides(task);
-  try{persistDailyState(state);renderDailyTasks();}catch(e){toast('Не удалось сохранить таймер');}
+async function toggleDailyTimer(id, reset = false){
+  const date=dailyDate(),now=Date.now();
+  let signal=null;
+  try{if(store.get('execTimerOptions',{}).sound!==false)fujiUnlock();}catch(_){}
+  try{
+    if(await duDailyWrite(state=>{
+      const task=state.days[date]?.tasks.find(item=>item.id===id);
+      if(!task||task.done||task.unit!=='seconds')return false;
+      const clock=dailyTaskClock(task,now);
+      if(reset){delete task.timer;}
+      else if(clock.phase==='ready'||clock.phase==='finished'){
+        task.timer={startedAt:now,pausedAt:null,actualStartedAt:now};signal='start';
+      }else{
+        const start=task.timer?.startedAt??(task.endsAt-task.target*1000);
+        task.timer=clock.paused
+          ? {startedAt:start+now-task.timer.pausedAt,pausedAt:null,actualStartedAt:task.timer.actualStartedAt??start}
+          : {startedAt:start,pausedAt:now,actualStartedAt:task.timer.actualStartedAt??start};
+        if(clock.paused)signal='resume';
+      }
+      delete task.endsAt;
+      if(exercises.some(exercise=>exercise.id===task.exId))task.twoSides=dailyTaskTwoSides(task);
+      return true;
+    })){
+      if(reset)dailyRenderedPhase.delete(id);
+      if(signal&&store.get('execTimerOptions',{}).sound!==false)duDailyTaskSignal(signal);
+    }
+  }catch(e){toast('Не удалось сохранить таймер');}
+  renderDailyTasks();
 }
-function openDailyTaskManager(){
-  refreshDailyTasks();
+async function openDailyTaskManager(){
+  await refreshDailyTasks();
   const select=document.getElementById('dailyExercise');
   const existing=select.value;
   select.innerHTML='<option value="">Выбери упражнение</option>'+exercises.map(ex=>
@@ -2001,58 +2001,70 @@ function openDailyTaskManager(){
 }
 
 function updateDailyDoseLabel(){
-  const id = document.getElementById('dailyExercise').value;
-  document.getElementById('dailyDoseHint').hidden = !exercises.find(ex => ex.id === id)?.twoSides;
+  const id=document.getElementById('dailyExercise').value;
+  document.getElementById('dailyDoseHint').hidden=!exercises.find(ex=>ex.id===id)?.twoSides;
 }
 
 function renderDailyPool(){
-  document.getElementById('dailyPoolList').innerHTML=dailyState.pool.map(task=>
-    '<div class="daily-pool-row"><div><b>'+escapeHtml(task.name)+'</b><small>'+dailyTaskDose(task)+
-    ' · '+(task.active?'В выборе':'На паузе')+'</small></div>'+
-    '<button class="btn btn-sm" onclick="toggleDailyPool(\''+task.id+'\')">'+(task.active?'Пауза':'Включить')+
-    '</button><button class="btn btn-sm" aria-label="Удалить задание" onclick="deleteDailyPool(\''+task.id+'\')">✕</button></div>'
-  ).join('') || '<p class="note">Список пока пуст.</p>';
+  const host=document.getElementById('dailyPoolList');
+  const create=(tag,text,className)=>{const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el;};
+  host.replaceChildren(...dailyState.pool.map(task=>{
+    const row=create('div','','daily-pool-row'),description=create('div','');
+    description.append(create('b',task.name),create('small',dailyTaskDose(task)+' · '+(task.active?'В выборе':'На паузе')));
+    const toggle=create('button',task.active?'Пауза':'Включить','btn btn-sm'),remove=create('button','✕','btn btn-sm');
+    toggle.type=remove.type='button';
+    remove.setAttribute('aria-label','Удалить задание '+task.name+' из списка');
+    toggle.addEventListener('click',()=>toggleDailyPool(task.id));remove.addEventListener('click',()=>deleteDailyPool(task.id));
+    row.append(description,toggle,remove);return row;
+  }));
+  if(!host.children.length)host.append(create('p','Список пока пуст.','note'));
 }
 
-function addDailyPool(){
-  const exId=document.getElementById('dailyExercise').value;
-  const exercise=exercises.find(ex=>ex.id===exId);
-  const name=document.getElementById('dailyName').value.trim() || exercise?.name;
-  const target=Number(document.getElementById('dailyTarget').value);
-  const unit=document.getElementById('dailyUnit').value;
-  if(!exercise || !name){toast('Выбери упражнение');return;}
-  if(!Number.isInteger(target)||target<1||target>3600){toast('Укажи цель от 1 до 3600');return;}
-  const state=structuredClone(dailyState);
-  state.pool.push({id:uid(),exId,name,target,unit,twoSides:!!exercise.twoSides,active:true});
+async function addDailyPool(){
+  const exId=document.getElementById('dailyExercise').value,exercise=exercises.find(ex=>ex.id===exId),input=document.getElementById('dailyName');
+  const name=input.value.trim()||exercise?.name,target=Number(document.getElementById('dailyTarget').value),unit=document.getElementById('dailyUnit').value;
+  if(!exercise||!name){toast('Выбери упражнение');return;}
+  if(!Number.isInteger(target)||target<1||target>3600||!['seconds','reps'].includes(unit)){toast('Укажи цель от 1 до 3600');return;}
+  const trigger=document.getElementById('duDailyAdd');
+  if(trigger.disabled)return;
+  trigger.disabled=true;
+  const entry={id:uid(),exId,name,target,unit,twoSides:!!exercise.twoSides,active:true};
   try{
-    persistDailyState(state);
-    document.getElementById('dailyName').value='';
+    await duDailyWrite(state=>{state.pool.push(entry);duDailyAssign(state,true);return true;});
+    input.value='';renderDailyPool();renderDailyTasks();toast('Задание добавлено');
+  }catch(e){renderDailyTasks();toast('Не удалось сохранить задание. Введённые данные остались.');}
+  finally{trigger.disabled=false;}
+}
+
+async function toggleDailyPool(id){
+  try{
+    await duDailyWrite(state=>{
+      const task=state.pool.find(item=>item.id===id);
+      if(!task)return false;
+      task.active=!task.active;
+      if(task.active)duDailyAssign(state,true);
+      return true;
+    });
     renderDailyPool();
-    refreshDailyTasks(true);
-    toast('Задание добавлено');
-  }catch(e){toast('Не удалось сохранить задание');}
+  }catch(e){toast('Не удалось сохранить');}
+  renderDailyTasks();
 }
-
-function toggleDailyPool(id){
-  const state=structuredClone(dailyState);
-  const task=state.pool.find(item=>item.id===id);
-  if(!task) return;
-  task.active=!task.active;
-  try{persistDailyState(state);renderDailyPool();refreshDailyTasks();}catch(e){toast('Не удалось сохранить');}
+async function deleteDailyPool(id){
+  try{
+    await duDailyWrite(state=>{
+      const before=state.pool.length;
+      state.pool=state.pool.filter(item=>item.id!==id);
+      return state.pool.length!==before;
+    });
+    renderDailyPool();
+  }catch(e){toast('Не удалось сохранить');}
+  renderDailyTasks();
 }
-
-function deleteDailyPool(id){
-  const state=structuredClone(dailyState);
-  state.pool=state.pool.filter(item=>item.id!==id);
-  try{persistDailyState(state);renderDailyPool();}catch(e){toast('Не удалось сохранить');}
-}
-
-function setDailyLimit(){
+async function setDailyLimit(){
   const count=Number(document.getElementById('dailyLimit').value);
-  if(!Number.isInteger(count)||count<1||count>10) return;
-  const state=structuredClone(dailyState);
-  state.count=count;
-  try{persistDailyState(state);toast('Количество заданий сохранено');}catch(e){toast('Не удалось сохранить');}
+  if(!Number.isInteger(count)||count<1||count>10)return;
+  try{await duDailyWrite(state=>{state.count=count;return true;});toast('Количество заданий сохранено');}
+  catch(e){document.getElementById('dailyLimit').value=dailyState.count;renderDailyTasks();toast('Не удалось сохранить');}
 }
 
 const UI_ICON_PATHS = {
@@ -2518,14 +2530,14 @@ function duWorkoutDay(key){
   const factor=c.xpSystem===20&&sec>0?[1.1,1.25].find(v=>Math.abs(v-ratio)<0.02)||1:1;
   if(idx>=0){used.add(idx);entries[idx]={seconds:sec,factor};}else entries.push({seconds:sec,factor});
  }
- const daily=store.get('dailyTasks',null)?.days?.[key]?.tasks||[];
+  const daily=dailyState.days[key]?.tasks||[];
  for(const t of daily)if(t.done)entries.push({seconds:duDailySeconds(t),factor:1});
  const seconds=entries.reduce((n,r)=>n+r.seconds,0),knownTime=entries.filter(r=>r.seconds>0).length;
  return {seconds,count:entries.length,knownTime,untimed:entries.length-knownTime,xp:entries.reduce((n,r)=>n+r.seconds/60*r.factor,0)};
 }
 function duReconcileXp(){
  if(!duCalendarHydrated)return;
- const days=new Set([...Object.keys(completions),...Object.keys(store.get('dailyTasks',null)?.days||{})]);
+ const days=new Set([...Object.keys(completions),...Object.keys(dailyState.days||{})]);
  for(const r of store.get('fujiHistory',[])){if(r?.calendarDate)days.add(r.calendarDate);else if(r?.date&&!isNaN(Date.parse(r.date)))days.add(isoDate(new Date(r.date)));}
  const value=Math.round([...days].reduce((n,d)=>n+duWorkoutDay(d).xp,0)*100)/100;
  if(totalXp!==value){totalXp=value;store.set('totalXp',value,true);}
@@ -2563,7 +2575,7 @@ function liveCindy(){const c=complexes.find(x=>x.id==='fuji_cindy');if(c){fujiDe
 function liveRecords(){const h=store.get('fujiHistory',[]).filter(r=>r&&r.id==='fuji_cindy'&&r.mode==='amrap'&&r.target===1200&&r.seconds>=1200&&Number.isFinite(r.reps));return h;}
 let duHomeMascotSrc='assets/home_mascots/mascot-01.webp';
 function duChooseHomeMascot(){const n=1+Math.floor(Math.random()*25);duHomeMascotSrc='assets/home_mascots/mascot-'+String(n).padStart(2,'0')+'.webp';}
-function renderHome(){duReconcileXp();const date=new Date(),key=isoDate(date),rows=getTrainsForDate(date).filter(t=>!t.dailyTaskId),done=rows.filter(t=>isTrainDone(date,t)).length,x=duWorkoutDay(key),h=duData(),d=h.days[key]||{},info=computeLevel(totalXp),goal=liveMinutes();const set=(id,v)=>{document.getElementById(id).textContent=v;};set('homeDate',date.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));set('homeTrainCount',done+'/'+rows.length);set('liveLevel','УРОВЕНЬ '+info.level+' · '+rankForLevel(info.level).name);set('liveXp','До следующего уровня: '+Math.ceil(info.need-info.current)+' XP');document.getElementById('liveXpBar').style.width=Math.min(100,info.current/info.need*100)+'%';document.getElementById('homeHero').src=duHomeMascotSrc;set('homeTrainSummary',rows.length?rows.map(t=>t.name).join(' · '):'На сегодня тренировок нет');document.getElementById('homeWorkoutTime').innerHTML='<span>Общее время за сегодня</span><b>'+formatWorkoutTime(x.seconds)+'</b>';document.getElementById('liveRings').innerHTML=liveRing('Шаги',d.steps||0,d.stepGoal||h.stepsGoal,(d.steps||0).toLocaleString('ru-RU'),String(d.stepGoal||h.stepsGoal),'var(--acc)','duOpen()')+liveRing('Сон',d.sleep||0,d.sleepGoal||h.sleepGoal,(d.sleep||0)+' ч',(d.sleepGoal||h.sleepGoal)+' ч','#60a5fa','duOpen()')+liveRing('Тренировки',x.seconds/60,goal,Math.floor(x.seconds/60)+' мин',goal?goal+' мин':'без цели','#fb923c',"selectDate(new Date());navTo('v-main')");set('liveSource',d.source==='demo'?'ДЕМО · шаги и сон вымышленные':'Шаги и сон · ручной ввод');const tasks=dailyState.days[key]?.tasks||[],td=tasks.filter(t=>t.done).length;const count=rows.length+tasks.length+2,completed=done+td+(d.source!=='demo'&&d.steps>=(d.stepGoal||h.stepsGoal)?1:0)+(d.source!=='demo'&&d.sleep>=(d.sleepGoal||h.sleepGoal)?1:0);document.getElementById('liveDayProgress').innerHTML='<div class="live-day">Задачи дня · '+completed+'/'+count+'</div><div class="live-track"><i style="width:'+completed/count*100+'%"></i></div>';const next=rows.filter(t=>!isTrainDone(date,t)).sort((a,b)=>String(getEffectiveTrain(a,date).time||'').localeCompare(String(getEffectiveTrain(b,date).time||'')))[0];document.getElementById('liveNext').innerHTML=next?'<div class="live-next"><div><small>Следующая сегодня · '+escapeHtml(getEffectiveTrain(next,date).time)+'</small><br><b>'+escapeHtml(next.name)+'</b></div><button class="btn btn-primary" onclick="liveStart('+escapeHtml(JSON.stringify(next.id))+')">Старт</button></div>':'';set('liveMotivation',completed===count?'Все задачи дня выполнены!':next?'Время стать сильнее':'Лучше, чем вчера');const c=complexes.find(x=>x.id==='fuji_cindy');document.getElementById('liveQuick').innerHTML='<div class="card-title-left">Быстрый старт · в плане после подтверждения</div><div class="live-quick-row">'+(c?fujiPic(exercises.find(e=>e.id===c.exercises[0]?.exId)):'')+'<div><b>Комплекс Синди</b><p class="note">20 мин · 5 / 10 / 15 · AMRAP</p></div></div><button class="btn btn-primary btn-full" onclick="liveCindy()">Открыть комплекс</button>';const rec=liveRecords(),best=rec.length?Math.max(...rec.map(r=>r.reps)):0;document.getElementById('liveRecord').innerHTML='<div class="card-title-left">Личный рекорд · Синди</div>'+(rec.length?'<div class="live-record">'+Math.floor(best/30)+' круг. + '+best%30+' повт.</div><small>Лучший полный 20-минутный AMRAP</small>':'<p class="note">Заверши первый 20-минутный комплекс, чтобы установить рекорд.</p>');}
+function renderHome(){duReconcileXp();const date=new Date(),key=isoDate(date),rows=getTrainsForDate(date).filter(t=>!t.dailyTaskId),done=rows.filter(t=>isTrainDone(date,t)).length,x=duWorkoutDay(key),h=duData(),d=h.days[key]||{},info=computeLevel(totalXp),goal=liveMinutes();const set=(id,v)=>{document.getElementById(id).textContent=v;};set('homeDate',date.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));set('homeTrainCount',done+'/'+rows.length);set('liveLevel','УРОВЕНЬ '+info.level+' · '+rankForLevel(info.level).name);set('liveXp','До следующего уровня: '+Math.ceil(info.need-info.current)+' XP');document.getElementById('liveXpBar').style.width=Math.min(100,info.current/info.need*100)+'%';document.getElementById('homeHero').src=duHomeMascotSrc;duRenderHomeAgenda(document.getElementById('homeTrainSummary'),date,rows);document.getElementById('homeWorkoutTime').innerHTML='<span>Общее время за сегодня</span><b>'+formatWorkoutTime(x.seconds)+'</b>';document.getElementById('liveRings').innerHTML=liveRing('Шаги',d.steps||0,d.stepGoal||h.stepsGoal,(d.steps||0).toLocaleString('ru-RU'),String(d.stepGoal||h.stepsGoal),'var(--acc)','duOpen()')+liveRing('Сон',d.sleep||0,d.sleepGoal||h.sleepGoal,(d.sleep||0)+' ч',(d.sleepGoal||h.sleepGoal)+' ч','#60a5fa','duOpen()')+liveRing('Тренировки',x.seconds/60,goal,Math.floor(x.seconds/60)+' мин',goal?goal+' мин':'без цели','#fb923c',"selectDate(new Date());navTo('v-main')");set('liveSource',d.source==='demo'?'ДЕМО · шаги и сон вымышленные':'Шаги и сон · ручной ввод');const tasks=dailyState.days[key]?.tasks||[],td=tasks.filter(t=>t.done).length;const count=rows.length+tasks.length+2,completed=done+td+(d.source!=='demo'&&d.steps>=(d.stepGoal||h.stepsGoal)?1:0)+(d.source!=='demo'&&d.sleep>=(d.sleepGoal||h.sleepGoal)?1:0);document.getElementById('liveDayProgress').innerHTML='<div class="live-day">Задачи дня · '+completed+'/'+count+'</div><div class="live-track"><i style="width:'+completed/count*100+'%"></i></div>';const next=rows.filter(t=>!isTrainDone(date,t)).sort((a,b)=>String(getEffectiveTrain(a,date).time||'').localeCompare(String(getEffectiveTrain(b,date).time||'')))[0];set('liveMotivation',completed===count?'Все задачи дня выполнены!':next?'Время стать сильнее':'Лучше, чем вчера');const c=complexes.find(x=>x.id==='fuji_cindy');document.getElementById('liveQuick').innerHTML='<div class="card-title-left">Быстрый старт · в плане после подтверждения</div><div class="live-quick-row">'+(c?fujiPic(exercises.find(e=>e.id===c.exercises[0]?.exId)):'')+'<div><b>Комплекс Синди</b><p class="note">20 мин · 5 / 10 / 15 · AMRAP</p></div></div><button class="btn btn-primary btn-full" onclick="liveCindy()">Открыть комплекс</button>';const rec=liveRecords(),best=rec.length?Math.max(...rec.map(r=>r.reps)):0;document.getElementById('liveRecord').innerHTML='<div class="card-title-left">Личный рекорд · Синди</div>'+(rec.length?'<div class="live-record">'+Math.floor(best/30)+' круг. + '+best%30+' повт.</div><small>Лучший полный 20-минутный AMRAP</small>':'<p class="note">Заверши первый 20-минутный комплекс, чтобы установить рекорд.</p>');}
 
 const liveOldXp=updateXpUI;updateXpUI=function(){duReconcileXp();liveOldXp();renderHome();};
 const liveOldHealth=duRender;duRender=function(){liveOldHealth();renderHome();};
@@ -2755,7 +2767,7 @@ function duCoachPlan(goal,minutes,level,gear,kg,recovery){
 }
 function duCoachGenerate(){const el=id=>document.getElementById(id),goal=el('duCoachGoal').value,minutes=Number(el('duCoachMinutes').value),level=el('duCoachLevel').value,gear=['none',...Array.from(document.querySelectorAll('#duCoachGear input:checked'),x=>x.value)],kg=Number(el('duCoachKg').value),recovery=el('duCoachRecovery').checked;const out=el('duCoachResult');duCoachDraft=null;if(gear.includes('kb')&&(!Number.isFinite(kg)||kg<=0||kg>100)){out.textContent='Укажи знакомый комфортный вес гири (1–100 кг).';return;}const plan=duCoachPlan(goal,minutes,level,gear,kg,recovery);if(!plan.rows.length){out.textContent='Нет подходящих упражнений. Проверь библиотеку или увеличь время.';return;}duCoachDraft={...plan,goal};out.innerHTML='<div class="exercise-item"><b>План · около '+plan.minutes+' мин</b><p class="note">Включая 3 мин лёгкой разминки и 2 мин заминки самостоятельно. Время приблизительное.</p>'+plan.rows.map(r=>{const e=exercises.find(x=>x.id===r.exId);return '<p style="margin:8px 0">'+escapeHtml(e.name)+' · '+r.sets+' × '+(r.time?r.time+' сек':r.reps+' повт.')+(e.twoSides?' на сторону':'')+(r.weight?' · '+r.weight+' кг':'')+' · отдых '+r.rest+' сек</p>';}).join('')+'<button class="btn btn-primary btn-full" onclick="duCoachCalendar()">Открыть черновик в календаре</button></div>';}
 function duCoachCalendar(){if(!duCoachDraft)return;if(!duCoachDraft.rows.every(r=>exercises.some(e=>e.id===r.exId))){toast('Библиотека изменилась. Создай план заново.');return;}const draft=duCoachDraft;selectDate(new Date());navTo('v-main');openTrainModal();document.getElementById('tName').value='DaVinci Coach · '+({strength:'Сила',cardio:'Выносливость',light:'Лёгкая активность'}[draft.goal]);tempTrainEx=JSON.parse(JSON.stringify(draft.rows));renderTempTrainEx();updateTrainSchedule();}
-function duCoachInit(){const el=document.getElementById('duCoachCard');if(!el||el.dataset.ready)return;el.dataset.ready='1';el.innerHTML='<summary><b>DaVinci Coach</b> · персональный план</summary><p class="note">Автономный конструктор по правилам, не нейросеть. Для взрослых без противопоказаний. При боли или плохом самочувствии отложи занятие.</p><div class="field-group"><label class="field-label" for="duCoachGoal">Цель</label><select class="field-input" id="duCoachGoal"><option value="strength">Сила · всё тело</option><option value="cardio">Выносливость</option><option value="light">Лёгкая активность</option></select></div><div class="field-group"><label class="field-label" for="duCoachMinutes">Доступное время</label><select class="field-input" id="duCoachMinutes"><option value="15">15 минут</option><option value="25" selected>25 минут</option><option value="40">40 минут</option></select></div><div class="field-group"><label class="field-label" for="duCoachLevel">Опыт</label><select class="field-input" id="duCoachLevel"><option value="beginner">Начинающий</option><option value="regular">Регулярно тренируюсь</option></select></div><div id="duCoachGear" class="field-group"><b>Оборудование</b><p class="note">Собственный вес и свободное место доступны по умолчанию.</p>'+[['kb','Гиря'],['rope','Скакалка'],['rings','Кольца'],['pullup','Турник']].map(([v,n])=>'<label style="display:block;padding:6px"><input type="checkbox" value="'+v+'"> '+n+'</label>').join('')+'</div><label>Знакомый рабочий вес гири, кг<input class="field-input" id="duCoachKg" type="number" min="1" max="100" step="0.5" placeholder="Не выбран"></label><label style="display:block;margin:10px 0"><input id="duCoachRecovery" type="checkbox"> Сегодня нужна облегчённая нагрузка</label><button class="btn btn-primary btn-full" onclick="duCoachGenerate()">Составить тренировку</button><div id="duCoachResult" aria-live="polite"></div>';el.addEventListener('change',()=>{duCoachDraft=null;document.getElementById('duCoachResult').textContent='';});}
+function duCoachInit(){const el=document.getElementById('duCoachCard');if(!el||el.dataset.ready)return;el.dataset.ready='1';el.innerHTML='<summary><b>DaVinci Coach</b> · черновик</summary><p class="note">Подбирает разовую тренировку под выбранное время, цель и инвентарь. Не оценивает технику и не меняет план по твоим тренировкам. Черновик можно отредактировать перед записью. При боли или плохом самочувствии отложи занятие.</p><div class="field-group"><label class="field-label" for="duCoachGoal">Цель</label><select class="field-input" id="duCoachGoal"><option value="strength">Сила · всё тело</option><option value="cardio">Выносливость</option><option value="light">Лёгкая активность</option></select></div><div class="field-group"><label class="field-label" for="duCoachMinutes">Доступное время</label><select class="field-input" id="duCoachMinutes"><option value="15">15 минут</option><option value="25" selected>25 минут</option><option value="40">40 минут</option></select></div><div class="field-group"><label class="field-label" for="duCoachLevel">Опыт</label><select class="field-input" id="duCoachLevel"><option value="beginner">Начинающий</option><option value="regular">Регулярно тренируюсь</option></select></div><div id="duCoachGear" class="field-group"><b>Оборудование</b><p class="note">Собственный вес и свободное место доступны по умолчанию.</p>'+[['kb','Гиря'],['rope','Скакалка'],['rings','Кольца'],['pullup','Турник']].map(([v,n])=>'<label style="display:block;padding:6px"><input type="checkbox" value="'+v+'"> '+n+'</label>').join('')+'</div><label>Знакомый рабочий вес гири, кг<input class="field-input" id="duCoachKg" type="number" min="1" max="100" step="0.5" placeholder="Не выбран"></label><label style="display:block;margin:10px 0"><input id="duCoachRecovery" type="checkbox"> Сегодня нужна облегчённая нагрузка</label><button class="btn btn-primary btn-full" onclick="duCoachGenerate()">Составить тренировку</button><div id="duCoachResult" aria-live="polite"></div>';el.addEventListener('change',()=>{duCoachDraft=null;document.getElementById('duCoachResult').textContent='';});}
 const duCoachHomeOld=renderHome;renderHome=function(){duCoachHomeOld();duCoachInit();};
 
 /* ==================== СТАРТ ==================== */
@@ -2785,8 +2797,11 @@ renderPickCompList=function(){const el=document.getElementById('pickCompList');i
 document.querySelector(".fs-ver").textContent = "DAVINCI EDITION / " + APP_VERSION;
 const logoVerEl = document.getElementById('logoVersion');
 if(logoVerEl) logoVerEl.textContent = APP_VERSION;
-initDailyTasks();
-duSyncDailyTaskPlans().then(changed=>{if(changed){renderTrainings();renderWeek();renderMonth();renderStats();}});
+initDailyTasks().then(async()=>{
+  const changed=await duSyncDailyTaskPlans();
+  if(changed){renderTrainings();renderWeek();renderMonth();}
+  duReconcileXp();renderStats();updateXpUI();
+});
 duReconcileXp();updateXpUI();
 renderAll();
 initUiIcons();
