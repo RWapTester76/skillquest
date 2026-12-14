@@ -106,5 +106,7 @@ window.duExercisePosters=Object.freeze({
   "fuji_bronson_6": "assets/bronson-set/04-half-squat-reverse-lunge.webp",
   "du_bronson_goblet_rdl": "assets/bronson-set/03-goblet-squat-rdl.webp",
   "du_bronson_press_forward": "assets/bronson-set/06-standing-front-press.webp",
-  "du_bronson_set": "assets/bronson-set/01-swing-reverse-lunge.webp"
+  "du_bronson_set": "assets/bronson-set/01-swing-reverse-lunge.webp",
+  "fuji_bronson_4": "assets/exercise-posters/fuji_bronson_4.svg",
+  "fuji_bronson_5": "assets/bronson-set/03-goblet-squat-rdl.webp"
 });
