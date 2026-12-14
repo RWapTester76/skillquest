@@ -4863,4 +4863,4 @@ window.duCatalogRecords=[
     ]
   }
 ];
-window.duCatalogGear=[{"id": "ducat_gear_box", "name": "Тумба", "emoji": "dumbbell"}, {"id": "ducat_gear_medball", "name": "Медбол", "emoji": "dumbbell"}, {"id": "ducat_gear_wall_target", "name": "Мишень", "emoji": "dumbbell"}, {"id": "ducat_gear_ghd", "name": "GHD", "emoji": "dumbbell"}, {"id": "ducat_gear_belt", "name": "Пояс для отягощения", "emoji": "dumbbell"}];
+window.duCatalogGear=[{"id": "du_gear_wall", "name": "Стена", "emoji": "bars"}, {"id": "ducat_gear_box", "name": "Тумба", "emoji": "dumbbell"}, {"id": "ducat_gear_medball", "name": "Медбол", "emoji": "dumbbell"}, {"id": "ducat_gear_wall_target", "name": "Мишень", "emoji": "dumbbell"}, {"id": "ducat_gear_ghd", "name": "GHD", "emoji": "dumbbell"}, {"id": "ducat_gear_belt", "name": "Пояс для отягощения", "emoji": "dumbbell"}];

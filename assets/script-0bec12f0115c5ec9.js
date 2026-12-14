@@ -19,7 +19,7 @@ async function duToggleTrainForDate(trainId,date){
   let xpSaved=true;
   if(wasDone){
     const c = completions[key] && completions[key][tr.id];
-    const xpA = c?.xpSystem===20 ? c.xpAwarded : 0;
+    const xpA = c?.xpSystem===20&&!c.xpDurationSource&&!c.dailyTaskId ? c.xpAwarded : 0;
     if(!await setTrainDone(date, tr.id, false)) return;
     if(xpA > 0) xpSaved=removeXp(xpA, tr.name, {exercises:c?.exercises || tr.exercises});
   } else {
@@ -68,9 +68,14 @@ async function duToggleTrainForDate(trainId,date){
         actualExs.push(e);
       }
     }
-    xp = 0;
-    if(!await setTrainDone(date, tr.id, true, xp, JSON.parse(JSON.stringify(actualExs)), undefined, undefined, undefined, roundsInfo,{trackRecords:true})) return;
-    if(xp > 0) xpSaved=addXp(xp, tr.name, {exercises:actualExs});
+    const allocatedSeconds=actualExs.reduce((sum,e)=>{
+      const ex=exercises.find(x=>x.id===e.exId);
+      const time=Number(e.time),sets=Number(e.sets??1);
+      return ex?.format==='time'&&Number.isFinite(time)&&time>0&&Number.isInteger(sets)&&sets>0
+        ? sum+time*sets*((e.twoSides??ex.twoSides)?2:1):sum;
+    },0);
+    xp=duSecondsXp(allocatedSeconds);
+    if(!await setTrainDone(date,tr.id,true,xp,JSON.parse(JSON.stringify(actualExs)),undefined,undefined,undefined,roundsInfo,{trackRecords:true,allocatedSeconds}))return;
   }
   renderTrainings(); renderWeek(); renderMonth(); renderStats();
   toast(wasDone ? (xpSaved?'Отметка снята':'Отметка снята, детализация XP не сохранилась') : 'Тренировка отмечена');
@@ -1898,9 +1903,9 @@ function duEnsureDailyTaskPlan(date,task,history,nextTrainings){
       exercises:[entry],dayOverrides:{},excludedDates:[]};nextTrainings.push(plan);changed=true;
   }else if(!plan.dailyTaskId){plan.dailyTaskId=task.id;changed=true;}
   if(!history[date])history[date]={};
-  const completion=history[date][planId],elapsed=task.unit==='seconds'?Number(task.target)*(task.twoSides?2:1):0;
-  if(!completion||!completion.done){history[date][planId]={done:true,xpAwarded:0,xpSystem:20,exercises:[entry],elapsedSeconds:elapsed,dailyTaskId:task.id,actualStartedAt:(task.startedAt||task.completedAt||null)};changed=true;}
-  else {if(!completion.dailyTaskId){completion.dailyTaskId=task.id;changed=true;}if(!completion.actualStartedAt&&(task.startedAt||task.completedAt)){completion.actualStartedAt=task.startedAt||task.completedAt;changed=true;}}
+  const completion=history[date][planId],elapsed=duDailySeconds(task),xp=duSecondsXp(elapsed);
+  if(!completion||!completion.done){history[date][planId]={done:true,xpAwarded:xp,xpSystem:20,exercises:[entry],elapsedSeconds:elapsed,dailyTaskId:task.id,actualStartedAt:(task.startedAt||task.completedAt||null)};changed=true;}
+  else {if(!Number(completion.xpAwarded)&&xp>0){completion.xpAwarded=xp;changed=true;}if(!completion.dailyTaskId){completion.dailyTaskId=task.id;changed=true;}if(!completion.actualStartedAt&&(task.startedAt||task.completedAt)){completion.actualStartedAt=task.startedAt||task.completedAt;changed=true;}}
   return changed;
 }
 async function duSyncDailyTaskPlans(){
@@ -2573,6 +2578,15 @@ function duSaveDay(){const h=duData(),a=document.getElementById('duSteps'),b=doc
 function duHistory(){const h=duData(),n=Number(document.getElementById('duPeriod').value),el=document.getElementById('duHist');let html='',sum=0,sl=0,count=0;for(let i=0;i<n;i++){const t=new Date();t.setDate(t.getDate()-i);const k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const d=h.days[k];if(!d)continue;sum+=d.steps;sl+=d.sleep;count++;html+='<div class="du-hrow"><span>'+k.slice(5)+(d.source==='demo'?' · демо':'')+'</span><span>'+d.steps+' шаг.</span><span>'+d.sleep+' ч</span></div>';}el.innerHTML='<p>Среднее за '+count+' дн.: '+(count?Math.round(sum/count):'—')+' шагов · '+(count?(sl/count).toFixed(1):'—')+' ч</p>'+html;}
 function duDemo(){const h=duData();if(h.demo){for(const k of Object.keys(h.days))if(h.days[k].source==='demo')delete h.days[k];h.demo=false;}else{h.demo=true;for(let i=0;i<14;i++){const t=new Date();t.setDate(t.getDate()-i);const k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');if(!h.days[k])h.days[k]={steps:4500+(i*1739)%7000,sleep:6+(i%5)*0.5,stepGoal:h.stepsGoal,sleepGoal:h.sleepGoal,stepAward:false,sleepAward:false,source:'demo'};}}store.set('duHealth',h);duRender();duOpen();}
 
+function duSecondsXp(seconds){
+ const n=Number(seconds);
+ return Number.isFinite(n)&&n>0?Math.round(n/60*100)/100:0;
+}
+function duCompletionXp(c){
+ const stored=Number(c?.xpAwarded);
+ if(Number.isFinite(stored)&&stored>0)return stored;
+ return duSecondsXp(c?.elapsedSeconds??c?.allocatedSeconds);
+}
 function duDailySeconds(t){
  if(!t?.done || t.unit!=='seconds')return 0;
  return Math.max(0,Number(t.elapsedSeconds ?? (Number(t.target)*(t.twoSides?2:1)))||0);
@@ -2590,12 +2604,15 @@ function duWorkoutDay(key){
   const sec=duration(c)||(idx>=0?entries[idx].seconds:0);
   const ratio=Number(c.xpAwarded)/(sec/60);
   const factor=c.xpSystem===20&&sec>0?[1.1,1.25].find(v=>Math.abs(v-ratio)<0.02)||1:1;
-  if(idx>=0){used.add(idx);entries[idx]={seconds:sec,factor};}else entries.push({seconds:sec,factor});
+  const item={seconds:sec,factor};
+  if(c.xpDurationSource==='allocation')item.xpOverride=sec>0?duSecondsXp(sec):duSecondsXp(c.allocatedSeconds);
+  if(c.xpDurationSource==='manual')item.xpOverride=duSecondsXp(c.elapsedSeconds);
+  if(idx>=0){used.add(idx);entries[idx]=item;}else entries.push(item);
  }
   const daily=dailyState.days[key]?.tasks||[];
  for(const t of daily)if(t.done)entries.push({seconds:duDailySeconds(t),factor:1});
  const seconds=entries.reduce((n,r)=>n+r.seconds,0),knownTime=entries.filter(r=>r.seconds>0).length;
- return {seconds,count:entries.length,knownTime,untimed:entries.length-knownTime,xp:entries.reduce((n,r)=>n+r.seconds/60*r.factor,0)};
+ return {seconds,count:entries.length,knownTime,untimed:entries.length-knownTime,xp:entries.reduce((n,r)=>n+(r.xpOverride??r.seconds/60*r.factor),0)};
 }
 function duReconcileXp(){
  if(!duCalendarHydrated)return;

@@ -1,4 +1,7 @@
 window.duExercisePosters=Object.freeze({
+  "du_atlas_wall_bridge_supine": "assets/exercise-posters/du_atlas_wall_bridge_supine.svg",
+  "du_atlas_wall_bridge_walk": "assets/exercise-posters/du_atlas_wall_bridge_walk.svg",
+  "du_atlas_wall_handstand_hop": "assets/exercise-posters/du_atlas_wall_handstand_hop.svg",
   "du100_reverse_crunch": "assets/exercise-posters/du100_reverse_crunch.svg",
   "du100_situp": "assets/exercise-posters/du100_situp.svg",
   "du100_pullover": "assets/exercise-posters/du100_pullover.svg",
