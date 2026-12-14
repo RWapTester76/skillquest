@@ -76,7 +76,7 @@
     id('duMicroDose').textContent=doseLabel(clip);
     id('duMicroStart').textContent=clip.dose.sec?'Таймер · '+clip.dose.sec+' с':'Счётчик повторов';
     id('duMicroSideRow').hidden=!(clip.dose.sec&&clip.dose.bilateral);
-    const dayText=done.length?'Записано сегодня: '+done.length+(total?' · '+formatWorkoutTime(total):''):'Выбери один из трёх навыков';
+    const dayText=done.length?'Записано сегодня: '+done.length+(total?' · '+formatWorkoutTime(total):''):'';
     id('duMicroStatus').textContent=dayText+(marked>=2&&index<route.steps.length-1?' · Если эта ступень даётся легко, можно посмотреть следующую.':'');
     card.classList.toggle('du-micro-done',done.length>0);
     card.querySelectorAll('[data-micro-side]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.microSide===holdSide)));

@@ -26,7 +26,11 @@ window.duRenderHomeAgenda=function(home,date,rows){
   return key(a)<key(b)?-1:key(a)>key(b)?1:0;
  });
  if(!agenda.length){home.replaceChildren(el('p','du-agenda-empty','На сегодня ничего не запланировано'));return;}
- const list=el('ul','du-agenda-list');
+ const openOnDay=home.dataset.fullDay===day;
+ const priority=[...agenda.filter(row=>!row.completed),...agenda.filter(row=>row.completed).reverse()];
+ const preview=new Set(priority.slice(0,3));
+ const extraRows=[];
+ const list=el('ul','du-agenda-list');list.id='du81AgendaList';
  agenda.forEach(row=>{
   const li=el('li','du-agenda-row'+(row.completed?' is-done':''));
   const time=el('div','du-agenda-time',row.label||'—');
@@ -46,7 +50,18 @@ window.duRenderHomeAgenda=function(home,date,rows){
    });
    li.append(start);
   }
+  if(!preview.has(row))extraRows.push(li);
   list.append(li);
  });
- home.replaceChildren(list);
+ if(!extraRows.length){home.replaceChildren(list);return;}
+ const more=el('button','btn btn-sm du81-agenda-more');more.type='button';
+ more.setAttribute('aria-controls',list.id);
+ let open=openOnDay;
+ const update=()=>{
+  extraRows.forEach(li=>{li.hidden=!open;});
+  more.textContent=open?'Свернуть расписание':'Весь день · '+agenda.length;
+  more.setAttribute('aria-expanded',String(open));
+ };
+ more.addEventListener('click',()=>{open=!open;home.dataset.fullDay=open?day:'';update();});
+ update();home.replaceChildren(list,more);
 };

@@ -1,0 +1,71 @@
+#v-home.du-home-compact>.page-kicker{order:-11!important;margin:5px 0 7px!important;padding-bottom:5px!important}
+#v-home.du-home-compact>.page-kicker h2{font-size:clamp(1.05rem,4.2vw,1.35rem);line-height:1.15;margin:0}
+#v-home.du-home-compact>.page-kicker small{font-size:.76rem}
+#v-home.du-home-compact>.card{padding:9px 10px!important;margin-bottom:8px!important;border-radius:13px!important}
+#v-home.du-home-compact>.card .card-title{margin-bottom:5px}
+#v-home.du-home-compact>.card .card-title-left{font-size:.96rem;line-height:1.2}
+#v-home.du-home-compact #duMicro{order:-9!important}
+#v-home.du-home-compact #dailyTasksCard{order:-8!important}
+#v-home.du-home-compact>#duHomeTrainingCard{order:1!important}
+#v-home.du-home-compact>#liveQuick{order:2!important}
+#v-home.du-home-compact>#duHomeExtraTools{order:3!important;margin-bottom:8px!important}
+#duHomeExtraTools>:is(.progress-row,.live-hero,#dv228Home){margin-top:8px}
+#v-home.du-home-compact #duMicro .du-micro-goals{margin:5px 0 6px}
+#v-home.du-home-compact #duMicro .du-micro-goals .btn{min-height:44px;font-size:clamp(.65rem,2.55vw,.83rem)}
+#v-home.du-home-compact #duMicro .du81-micro-overview{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:6px;align-items:center}
+#v-home.du-home-compact #duMicro :is(.du-micro-tier,.du-micro-dose){margin:0}
+#v-home.du-home-compact #duMicro h3{margin:2px 0 4px;font-size:clamp(.95rem,3.8vw,1.2rem);line-height:1.18}
+#v-home.du-home-compact #duMicroVisual{margin:0}
+#v-home.du-home-compact #duMicroVisual .du-micro-art-button{padding:2px;min-height:46px}
+#v-home.du-home-compact #duMicroVisual .du-micro-art-button img{height:42px}
+#v-home.du-home-compact #duMicroVisual .du-micro-art-button span{display:none}
+#v-home.du-home-compact #duMicro :is(.du-micro-options,.du-micro-actions){margin-top:5px}
+#v-home.du-home-compact #duMicro .du-micro-options .btn{flex:1}
+#v-home.du-home-compact #duMicro .du-micro-actions .btn{flex:1 1 77px;padding-inline:5px}
+#v-home.du-home-compact #duMicroStatus{margin-top:5px}
+#v-home.du-home-compact #duMicroStatus:empty{display:none}
+.du81-micro-links{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px;margin-top:3px}
+.du81-technique>summary{min-height:44px;display:flex;align-items:center;font-size:.81rem;cursor:pointer}
+.du81-technique>summary:after{content:"›";margin-left:7px}
+.du81-technique[open]{grid-column:1/-1}
+.du81-technique[open]>summary:after{content:"⌄"}
+.du81-daily-setup.btn{padding:0!important;min-width:44px;min-height:44px;font-size:1.08rem}
+#v-home.du-home-compact #dailyTaskList .daily-task{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;column-gap:5px;align-items:center;padding:3px 0!important}
+#v-home.du-home-compact #dailyTaskList .daily-task-top,
+#v-home.du-home-compact #dailyTaskList .daily-timer,
+#v-home.du-home-compact #dailyTaskList .daily-timer-actions{display:contents}
+#v-home.du-home-compact #dailyTaskList .daily-task-top>div{grid-column:1;grid-row:1;min-width:0}
+#v-home.du-home-compact #dailyTaskList .daily-task-top>div b{font-size:.88rem;line-height:1.15;overflow-wrap:anywhere}
+#v-home.du-home-compact #dailyTaskList .daily-task-top>div small{font-size:.72rem;line-height:1.1;margin-top:2px}
+#v-home.du-home-compact #dailyTaskList .du81-daily-done{grid-column:3;grid-row:1}
+#v-home.du-home-compact #dailyTaskList [data-daily-toggle]{grid-column:2;grid-row:1}
+#v-home.du-home-compact #dailyTaskList :is(.du81-daily-done,[data-daily-toggle]){width:44px;min-height:44px;font-size:0!important;padding:0!important;margin:0}
+#v-home.du-home-compact #dailyTaskList .du81-daily-done:after{content:"✓";font-size:1rem}
+#v-home.du-home-compact #dailyTaskList [data-daily-toggle]:after{content:"⏱";font-size:1rem}
+#v-home.du-home-compact #dailyTaskList .daily-task:not([data-phase=ready]):not([data-phase=finished]) [data-daily-toggle]:after{content:"⏯"}
+#v-home.du-home-compact #dailyTaskList .daily-task[data-phase=finished] [data-daily-toggle]:after{content:"↻"}
+#v-home.du-home-compact #dailyTaskList .daily-task[data-phase=ready] .daily-phase-clock{display:none}
+#v-home.du-home-compact #dailyTaskList .daily-phase-clock{grid-column:1/3;grid-row:2;display:flex;align-items:baseline;gap:6px;padding:4px 0}
+#v-home.du-home-compact #dailyTaskList .daily-phase-clock b{font-size:.98rem}
+#v-home.du-home-compact #dailyTaskList .daily-phase-clock small{font-size:.71rem}
+#v-home.du-home-compact #dailyTaskList [data-daily-reset]{grid-column:3;grid-row:2;font-size:9px;padding:3px;min-height:36px}
+#v-home.du-home-compact #dailyTaskList [data-daily-reset][hidden]{display:none!important}
+#v-home.du-home-compact #dailyTaskList .daily-task:not(:has(.daily-timer)) .daily-task-top>div{grid-column:1/3}
+#v-home.du-home-compact #duHomeTrainingCard #homeWorkoutTime{padding:4px 7px!important;margin:2px 0 4px;border-radius:8px;font-size:.76rem}
+#v-home.du-home-compact #homeWorkoutTime b{font-size:1.2rem}
+#v-home.du-home-compact #homeTrainSummary .du-agenda-row{padding:2px 0}
+#v-home.du-home-compact #homeTrainSummary :is(.du-agenda-time,.du-agenda-detail){font-size:.85rem}
+#v-home.du-home-compact #homeTrainSummary .du-agenda-detail small{font-size:.73rem}
+#v-home.du-home-compact .du81-agenda-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#v-home.du-home-compact .du81-agenda-links .btn{min-height:44px;margin:0;padding:4px 5px}
+#v-home.du-home-compact .du-agenda-row[hidden]{display:none!important}
+#v-home.du-home-compact .du81-agenda-more{width:100%;min-height:44px;margin:0 0 5px}
+#v-home.du-home-compact>#liveQuick{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px;align-items:center}
+#v-home.du-home-compact>#liveQuick>.card-title-left{grid-column:1/-1;font-size:.68rem;color:var(--mut);margin:0}
+#v-home.du-home-compact>#liveQuick>.live-quick-row{gap:7px;margin:0;min-width:0}
+#v-home.du-home-compact>#liveQuick>.live-quick-row img{width:34px!important;height:34px!important;object-fit:cover}
+#v-home.du-home-compact>#liveQuick>.live-quick-row b{font-size:.88rem;line-height:1.13}
+#v-home.du-home-compact>#liveQuick>.live-quick-row .note{font-size:.66rem;margin:1px 0 0;padding:0;background:none;border:0}
+#v-home.du-home-compact>#liveQuick>.btn{width:auto;min-height:44px;font-size:.76rem;margin:0;padding-inline:6px}
+
+@media(max-width:375px){#v-home.du-home-compact #duMicro .du-micro-actions .btn{font-size:.76rem}}
