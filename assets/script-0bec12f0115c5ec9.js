@@ -1604,7 +1604,7 @@ function startBronson(name, rounds, training = null){
   renderExecScreen();
 }
 const DAILY_REWARD = 2;
-const DAILY_PENALTY = 0.5;
+const DAILY_PENALTY = 0;
 let dailyState = {pool:[],days:{},count:3};
 let dailyTimerHandle = null;
 
@@ -1680,10 +1680,9 @@ function refreshDailyTasks(fillToday=false){
   xpLog=store.get('xpLog',xpLog);
   const today = dailyDate();
   const state = structuredClone(dailyState);
-  let changed = false, missed = 0;
+  let changed = false;
   for(const [date,day] of Object.entries(state.days)){
     if(date >= today || day.settled) continue;
-    missed += day.tasks.filter(task => !task.done).length;
     day.settled = true;
     changed = true;
   }
@@ -1720,8 +1719,7 @@ function refreshDailyTasks(fillToday=false){
   }
   if(changed){
     try{
-      persistDailyState(state,-missed*DAILY_PENALTY,'Задания: пропущено '+missed);
-      if(missed) toast('Пропущено заданий: '+missed+' · −'+(missed*DAILY_PENALTY)+' XP');
+      persistDailyState(state,0,'Задания на сегодня');
       updateXpUI();
     }catch(e){console.error(e);return;}
   }

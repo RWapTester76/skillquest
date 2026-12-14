@@ -187,8 +187,8 @@
     const sounds=options.sound ?? (()=>{try{return store.get('execTimerOptions',{}).sound!==false}catch(_){return true}})();
     if(sounds){try{if(typeof fujiUnlock==='function')fujiUnlock()}catch(_){}}
     const engine=create(plan,()=>performance.now(),key=>{if(sounds&&typeof fujiCue==='function')fujiCue(key)});
-    const d=el('dialog','ducr');d.setAttribute('aria-label','Таймер комплекса');
-    const shell=el('div','ducr-shell'), head=el('header','ducr-top'), headers=el('div'), label=el('div','ducr-eyebrow',modeName[plan.mode]);
+    const d=el('dialog','ducr');d.setAttribute('aria-label',options.micro?'Таймер микрошага':'Таймер комплекса');
+    const shell=el('div','ducr-shell'), head=el('header','ducr-top'), headers=el('div'), label=el('div','ducr-eyebrow',options.micro?'Микрошаг дня':modeName[plan.mode]);
     const title=el('h2','',plan.name), close=el('button','btn','✕');close.type='button';close.setAttribute('aria-label','Закрыть таймер');
     headers.append(label,title);head.append(headers,close);
     const big=el('div','ducr-clock'), stats=el('div','ducr-split ducr-dim'), elapsed=el('span'), sub=el('span'), rounds=el('p','ducr-dim');
@@ -212,7 +212,7 @@
       update();return;
     }notice.hidden=true;update();},true);
     const pause=btn('Пауза',()=>{engine.pause();update();});
-    const end=btn('К итогам',()=>{engine.finish();update();});
+    const end=btn(options.micro?'Закончить':'К итогам',()=>{if(options.micro&&engine.snapshot().phase==='work'){if(engine.snapshot().paused)engine.pause();engine.confirm(null);}engine.finish();update();});
     const save=btn('Сохранить результат',async()=>{
       if(save.disabled)return;
       save.disabled=true;saving=true;
@@ -233,29 +233,30 @@
       big.textContent=fmt(z.left??z.elapsed);
       elapsed.textContent='Общее время · '+fmt(z.elapsed);
       sub.textContent=z.totalLeft===null?'':'До конца · '+fmt(z.totalLeft);
+      rounds.hidden=!!options.micro;
       rounds.textContent=(summary?'':'Круг '+Math.min(z.round,z.goal)+(Number.isFinite(z.goal)?' / '+z.goal:'')+' · ')+(summary?'Завершено кругов: ':'готово: ')+z.rounds+(z.missed?' · пропущено: '+z.missed:'');
       pause.textContent=z.paused?'Продолжить':'Пауза';
       pause.hidden=end.hidden=summary;
       save.hidden=discard.hidden=!summary;
-      stepOK.hidden=z.phase!=='work';stepOK.disabled=z.paused;
+      stepOK.hidden=!!options.micro||z.phase!=='work';stepOK.disabled=z.paused;
       const sig=[z.phase,z.round,z.index].join(':');
       if(sig!==previous){
         previous=sig;
         phaseLine.textContent={prep:'Подготовка',rest:'Отдых',emomRest:'До следующей минуты',work:'Задание',summary:'Итоги'}[z.phase];
-        stepTitle.textContent=summary?'Тренировка завершена':z.phase==='prep'?'Приготовься':z.phase==='work'?(it?.name||'Упражнение'):'Восстанови дыхание';
-        dose.textContent=summary ? (engine.result().reps+' повт.'+(engine.result().meters?' · '+engine.result().meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':'')):
-          z.phase!=='work'?'':[it?.maxReps?'по факту':it?.reps!=null?it.reps+' повт.':'',it?.meters?(it.feet ? it.feet+' ft / ' : '')+it.meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':'',it?.seconds?it.seconds+' с':'',it?.side==='left'||it?.side==='L'?'левая':it?.side==='right'||it?.side==='R'?'правая':it?.side||''].filter(Boolean).join(' · ');
+        stepTitle.textContent=summary?(options.micro?'Итог микрошага':'Тренировка завершена'):z.phase==='prep'?'Приготовься':z.phase==='work'?(it?.name||'Упражнение'):'Восстанови дыхание';
+        dose.textContent=summary ? (options.micro?fmt(z.elapsed):(engine.result().reps+' повт.'+(engine.result().meters?' · '+engine.result().meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':''))):
+          z.phase!=='work'?'':[it?.maxReps?'по факту':it?.reps!=null?it.reps+' повт.':'',it?.meters?(it.feet ? it.feet+' ft / ' : '')+it.meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':'',it?.seconds?(options.micro?fmt(it.seconds):it.seconds+' с'):'',it?.side==='left'||it?.side==='L'?'левая':it?.side==='right'||it?.side==='R'?'правая':it?.side||''].filter(Boolean).join(' · ');
         hint.textContent=z.phase==='work'?(it?.note||''):'';
         field.hidden=z.phase!=='work'||!(it?.maxReps||it?.reps!=null);
         reps.value=it?.maxReps?'':(it?.reps??'');reps.disabled=z.paused;
         stepOK.textContent=it?.meters?'Дистанция пройдена':it?.seconds?'Закончить этап':'Готово';
         if(summary){
-          const res=engine.result();save.disabled=!res.sets.length;
-          rlist.hidden=!res.exerciseStats.length;
+          const res=engine.result();save.disabled=!res.sets.length||(options.micro&&res.elapsedSeconds<1);
+          rlist.hidden=!!options.micro||!res.exerciseStats.length;
           rlist.replaceChildren(...res.exerciseStats.map(r=>{
             const li=el('li');li.append(el('span','',r.name),el('b','',[r.reps?r.reps+' повт.':'',r.meters?r.meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':'',r.seconds?r.seconds+' с':''].filter(Boolean).join(' · ')||r.sets+' эт.'));return li;
           }));
-          if(!res.sets.length){notice.hidden=false;notice.textContent='Нет выполненных этапов для записи.';}
+          if(save.disabled){notice.hidden=false;notice.textContent=options.micro?'Нет времени для записи.':'Нет выполненных этапов для записи.';}
         }else rlist.hidden=true;
       }
       reps.disabled=z.paused;
