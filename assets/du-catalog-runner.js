@@ -197,7 +197,13 @@
     const phaseLine=el('div','ducr-eyebrow'), stepTitle=el('h3'), dose=el('p'), hint=el('p','ducr-dim');
     const field=el('label','ducr-dim','Повторения'), reps=el('input');reps.type='number';reps.min='0';reps.max='9999';reps.step='1';reps.inputMode='numeric';field.append(reps);
     const rlist=el('ul','ducr-result');rlist.hidden=true;
+    const qualityLabel=el('label','du-micro-quality'), quality=el('input');quality.type='checkbox';
+    qualityLabel.hidden=true;
+    if(options.micro&&options.microQuality){
+      qualityLabel.append(quality,document.createTextNode('Движения были под контролем и без боли'));
+    }
     content.append(phaseLine,stepTitle,dose,hint,field,rlist);
+    if(options.micro&&options.microQuality)content.append(qualityLabel);
     const controls=el('div','ducr-actions');
     function btn(text,fn,primary=false){
       const b=el('button',primary?'btn btn-primary':'btn',text);b.type='button';b.addEventListener('click',fn);controls.append(b);return b;
@@ -218,6 +224,7 @@
       save.disabled=true;saving=true;
       try{
         const result=engine.result();
+        if(options.micro&&options.microQuality)result.microQuality=quality.checked;
         if(options.calendarId)result.calendarId=options.calendarId;
         if(options.calendarDate)result.calendarDate=options.calendarDate;
         const ok=typeof options.onSave==='function' && await options.onSave(result)!==false;
@@ -238,6 +245,7 @@
       pause.textContent=z.paused?'Продолжить':'Пауза';
       pause.hidden=end.hidden=summary;
       save.hidden=discard.hidden=!summary;
+      qualityLabel.hidden=!summary;
       stepOK.hidden=!!options.micro||z.phase!=='work';stepOK.disabled=z.paused;
       const sig=[z.phase,z.round,z.index].join(':');
       if(sig!==previous){

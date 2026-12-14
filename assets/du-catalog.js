@@ -98,16 +98,55 @@
   const metric=x.feet?`${x.feet} ft (${x.meters.toLocaleString('ru')} м)`:x.meters?`${x.meters.toLocaleString('ru')} м`:x.seconds?`${x.seconds} с`:x.maxReps?'по факту':x.reps!=null?x.reps+' повт.':'';
   return [metric,x.side==='L'?'левая':x.side==='R'?'правая':'',x.restSeconds?'отдых '+shortTime(x.restSeconds):''].filter(Boolean).join(' · ');
  }
- function stepList(rows){
+ function stepList(rows,amountFor=dose){
   const ol=make('ol','ducat-steps');
   for(const [i,x] of (rows||[]).entries()){
    const li=make('li'), body=make('div','ducat-movement');
    const mark=make('span','ducat-step-num',String(i+1).padStart(2,'0'));mark.setAttribute('aria-hidden','true');li.append(mark);
    body.append(make('b','',x.name));
    if(x.note)body.append(make('small','note',x.note));
-   li.append(body);const amount=dose(x);if(amount)li.append(make('span','ducat-dose',amount));ol.append(li);
+   li.append(body);const amount=amountFor(x,i);if(amount)li.append(make('span','ducat-dose',amount));ol.append(li);
   }
   return ol;
+ }
+ // Compare everything except repetitions. A distance, side, note or rest change
+ // is a distinct prescription, not a repetition ladder.
+ function repLadder(rounds){
+  const signature=step=>JSON.stringify(Object.entries(step).filter(([k])=>k!=='reps').sort(([a],[b])=>a.localeCompare(b)));
+  const base=rounds[0];
+  if(!base.length||!rounds.every(r=>r.length===base.length&&r.every((x,i)=>signature(x)===signature(base[i]))))return null;
+  const columns=base.map((x,i)=>rounds.map(r=>r[i].reps));
+  if(!columns.some(c=>c.some(n=>n!==c[0])))return null;
+  if(columns.some(c=>c.some(n=>n!==c[0])&&!c.every(n=>Number.isInteger(n)&&n>=0)))return null;
+  return columns;
+ }
+ function compactReps(values){
+  const delta=values[1]-values[0];
+  if(values.length>=3&&Math.abs(delta)===1&&values.every((n,i)=>n===values[0]+delta*i))return values[0]+' → '+values.at(-1);
+  return values.join(' / ');
+ }
+ function roundScheme(host,plan,selectedIndex,onSelect){
+  const rounds=plan.roundsSteps, strength=plan.mode==='strength', unit=strength?'Этап':'Круг';
+  if(rounds.length===1){host.append(make('h3','','Последовательность'),stepList(rounds[0]));return;}
+  if(rounds.every(r=>JSON.stringify(r)===JSON.stringify(rounds[0]))){
+   host.append(make('h3','',strength?'В каждом этапе':'В каждом круге'),stepList(rounds[0]));return;
+  }
+  const ladder=repLadder(rounds);
+  if(ladder){
+   host.append(make('h3','','Повторения по '+(strength?'этапам':'кругам')));
+   host.append(stepList(rounds[0],(x,i)=>{
+    const col=ladder[i];
+    if(col.every(n=>n===col[0]))return dose(x);
+    return dose({...x,reps:null}) ? compactReps(col)+' повт. · '+dose({...x,reps:null}) : compactReps(col)+' повт.';
+   }));
+   return;
+  }
+  const selection=selectOptions(rounds.map((_,i)=>[i,unit+' '+(i+1)+' из '+rounds.length]));
+  const panel=make('div','ducat-round-panel');
+  selection.value=String(Math.min(selectedIndex,rounds.length-1));
+  const show=()=>{panel.replaceChildren(stepList(rounds[Number(selection.value)]));};
+  selection.addEventListener('change',()=>{onSelect(Number(selection.value));show();});
+  host.append(labelled(strength?'Выбери этап':'Выбери круг',selection),panel);show();
  }
  function labelled(name,node){const label=make('label','ducat-field',name);label.append(node);return label;}
  function selectOptions(entries){
@@ -203,18 +242,13 @@
   shell.append(options);
   const opts=()=>({posterSwing:swing?.value==='du',prep:Math.min(180,Math.max(0,Number(prep.value)||0)),weight:Math.min(999,Math.max(0,Number(weight.value)||0)),preset:Number(presets?.value||0),rounds:Number(rounds?.value||0),mins:Number(minutes?.value||0)});
   const {sheet,stats,body:scheme}=createSheet(p);
-  let visualKey;
+  let visualKey, selectedRound=0;
   function preview(){
    const current=effective(p,opts());
    stats.textContent=[planSpecs(current),current.presetLabel,current.prepSeconds>0?'Подготовка '+fullTime(current.prepSeconds):'Без подготовки'].filter(Boolean).join(' · ');scheme.replaceChildren();
    if(current.preSteps?.length)scheme.append(make('h3','','Перед кругами'),stepList(current.preSteps));
-   if(current.roundsSteps?.length){
-    const same=current.roundsSteps.every(x=>JSON.stringify(x)===JSON.stringify(current.roundsSteps[0]));
-    if(same)scheme.append(make('h3','','В каждом круге'),stepList(current.roundsSteps[0]));
-    else for(const [i,steps] of current.roundsSteps.entries()){
-     const box=make('details','ducat-stage');box.open=i===0;box.append(make('summary','',(current.mode==='strength'?'Этап ':'Круг ')+(i+1)),stepList(steps));scheme.append(box);
-    }
-   }else scheme.append(make('h3','',current.rounds===1?'Последовательность':'Упражнения по порядку'),stepList(current.steps));
+   if(current.roundsSteps?.length)roundScheme(scheme,current,selectedRound,i=>{selectedRound=i;});
+   else scheme.append(make('h3','',current.rounds===1?'Последовательность':'Упражнения по порядку'),stepList(current.steps));
    if(current.postSteps?.length)scheme.append(make('h3','','После кругов'),stepList(current.postSteps));
    const art=posterImages[p.id], shownArt=art&&(!art.russianSwing||current.posterSwing)?art:null;
    const rows=[...(current.preSteps||[]),...(current.roundsSteps?.flat()||current.steps||[]),...(current.postSteps||[])];
@@ -225,7 +259,7 @@
     window.duComplexVisual.render(visual,rows,shownArt&&{size:[1024,1536],...shownArt},notes);
    }
   }
-  [presets,minutes,rounds,swing].filter(Boolean).forEach(e=>e.addEventListener('change',preview));
+  [presets,minutes,rounds,swing].filter(Boolean).forEach(e=>e.addEventListener('change',()=>{selectedRound=0;preview();}));
   prep.addEventListener('input',preview);
   preview();
   const actions=make('div','ducat-actions');

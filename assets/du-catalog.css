@@ -44,3 +44,8 @@
 .ducat-sheet .ducat-poster{margin-top:11px;border-top:1px solid #47454e;padding-top:3px}
 .ducat-sheet .ducat-poster summary{min-height:44px;padding:10px 2px}
 @media(max-width:370px){.ducat-sheet{padding:8px}.ducat-sheet .ducat-dose{max-width:73px}}
+/* Compact ladder prescription: long values wrap at separators, without squeezing labels. */
+.ducat-scheme .ducat-field{margin:8px 0 2px}
+.ducat-scheme .ducat-field select{width:100%;min-height:44px}
+.ducat-sheet .ducat-scheme .ducat-steps li{grid-template-columns:20px minmax(0,1fr) fit-content(44%)}
+.ducat-scheme .ducat-dose{min-width:0;overflow-wrap:anywhere}
