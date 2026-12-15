@@ -1,0 +1,23 @@
+#mediaViewer .du-poster-actions{gap:7px;flex-wrap:wrap}
+.du-pf-dialog{box-sizing:border-box;width:min(94vw,480px);max-width:94vw;max-height:91dvh;overflow:auto;background:var(--card,#181922);color:var(--txt,#f9f9ff);border:1px solid var(--line,#444);border-radius:16px;padding:14px}
+.du-pf-dialog::backdrop{background:#000c}
+.du-pf-dialog :is(h3,p){margin:0 0 8px}
+.du-pf-dialog p{font-size:.84rem;line-height:1.35;color:var(--mut,#b6b7c8)}
+.du-pf-stage{width:fit-content;margin:6px auto;position:relative;touch-action:none;cursor:crosshair;overflow:hidden;border-radius:8px;outline-color:var(--acc)}
+.du-pf-stage img{width:auto;height:auto;max-height:34dvh;max-width:100%;display:block}
+.du-pf-selection{pointer-events:none;position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 500px #0006}
+.du-pf-preview-label{text-align:center;font-size:.74rem;margin:6px 0}
+.du-pf-sample,.du-pf-crop{position:relative;overflow:hidden;background:#101118;aspect-ratio:1}
+.du-pf-sample{width:72px;margin:auto;border-radius:7px}
+.du-pf-scale,.du-pf-actions{display:flex;align-items:center;gap:6px;margin-top:8px}
+.du-pf-scale input{min-width:0;flex:1;accent-color:var(--acc)}
+.du-pf-scale button{flex:0 0 44px}
+.du-pf-dialog .btn{min-height:44px}
+.du-pf-actions .btn{flex:1;padding-inline:4px;font-size:.77rem;white-space:normal}
+.du-pf-notice:empty{display:none}
+#exList .ex-thumb:has(.du-pf-crop){position:relative}
+#exList .ex-thumb .du-pf-crop{display:none;position:absolute;inset:0;z-index:2}
+#exList .ex-thumb .du-pf-crop.is-ready{display:block}
+.du-pf-sample img,#exList .ex-thumb .du-pf-crop img{position:absolute!important;left:50%!important;top:50%!important;display:block!important;width:var(--pf-w,100%)!important;height:auto!important;max-width:none!important;max-height:none!important;transform:translate(var(--pf-x,-50%),var(--pf-y,-50%))!important;object-fit:initial!important;pointer-events:none}
+#m-du17-view .du-pf-direct{width:100%;margin:7px 0;min-height:44px}
+dialog.du-pf-dialog[open]{margin:auto!important;inset:0!important}
