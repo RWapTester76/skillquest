@@ -1,16 +1,16 @@
 (() => {
   'use strict';
   const art=Object.freeze({
-    'lever/hollow':['assets/micro-step-art/lever-hollow.svg','Лёжа на спине: для лёгкого варианта согни колени и оставь поясницу у пола.'],
-    'lever/active':['assets/micro-step-art/lever-active.svg','Вис на прямых руках. Если тяжело, оставь часть веса на ногах.'],
-    'lever/scapular':['assets/micro-step-art/lever-scapular.svg','На перекладине корпус немного поднимается движением лопаток, локти не сгибаются.'],
-    'pistol/sit':['assets/micro-step-art/pistol-sit.svg','Сядь на высокую опору и встань. Обе стопы на полу.'],
-    'pistol/support':['assets/micro-step-art/pistol-support.svg','Неглубокий присед на одной ноге с рукой на неподвижной опоре.'],
-    'pistol/box':['assets/micro-step-art/pistol-box.svg','Присед на одной ноге до высокой скамьи с опорой для руки.'],
-    'flag/knees':['assets/micro-step-art/flag-knees.svg','Боковая планка на предплечье и согнутых коленях.'],
-    'flag/side':['assets/micro-step-art/flag-side.svg','Боковая планка на предплечье и стопах.'],
+    'lever/hollow':['assets/davinci-night/lever-hollow-redline.webp','Лёжа на спине: для лёгкого варианта согни колени и оставь поясницу у пола.'],
+    'lever/active':['assets/davinci-night/lever-active-redline.webp','Вис на прямых руках. Если тяжело, оставь часть веса на ногах.'],
+    'lever/scapular':['assets/davinci-night/lever-scapular-redline.webp','На перекладине корпус немного поднимается движением лопаток, локти не сгибаются.'],
+    'pistol/sit':['assets/davinci-night/pistol-sit-redline.webp','Сядь на высокую опору и встань. Обе стопы на полу.'],
+    'pistol/support':['assets/davinci-night/pistol-support-redline.webp','Неглубокий присед на одной ноге с рукой на неподвижной опоре.'],
+    'pistol/box':['assets/davinci-night/pistol-box-redline.webp','Присед на одной ноге до высокой скамьи с опорой для руки.'],
+    'flag/knees':['assets/davinci-night/flag-knees-redline.webp','Боковая планка на предплечье и согнутых коленях.'],
+    'flag/side':['assets/davinci-night/flag-side-redline.webp','Боковая планка на предплечье и стопах.'],
     'handstand/wall':['assets/skill-library/handstand-wall.webp','Стойка грудью к стене, ладони на полу и локти выпрямлены.'],
-    'flag/reach':['assets/micro-step-art/flag-reach.svg','В боковой планке свободная рука вытянута над головой.']
+    'flag/reach':['assets/davinci-night/flag-reach-redline.webp','В боковой планке свободная рука вытянута над головой.']
   });
   const title=document.getElementById('duMicroName');
   const card=document.getElementById('duMicro');

@@ -16,10 +16,10 @@
  const legacyThumbs=new Set([2, 6, 13, 15, 23, 30, 33, 34, 36, 39, 43, 45, 54, 62, 65, 87, 88, 94, 96, 98, 100, 102, 103, 105, 106, 107, 109, 110]);
  // These legacy IDs denote the same movement/equipment as the established technique sheets.
  const legacyExact=Object.freeze({
-  '001':'assets/exercise-posters/mwmljs66slmwz.svg',
+  '001':'assets/davinci-night/cindy-squat-redline.webp',
   '029':'assets/exercise-posters/mwmljs6629zha.svg',
   '052':'assets/front-lever/ring_row_redline.png',
-  '069':'assets/exercise-posters/ducat_ex_floor_press.svg',
+  '069':'assets/davinci-night/catalog-kb-floor-press-redline.webp',
   '095':'assets/exercise-posters/ducat_ex_double_under.svg'
  });
  function thumb(e){
@@ -102,7 +102,7 @@
   if(!host){host=el('div','du-complex-visual');host.id='duNativeComplexVisual';title.after(host);}
   const c=complexes.find(x=>x.id===id);
   if(!c||!body.childElementCount){host.replaceChildren();return;}
-  const art=id==='fuji_cindy'?{src:'assets/complex-covers/complex_cindy.webp',alt:'Синди: подтягивания, отжимания и приседания',size:[560,560]}:null;
+  const art=id==='fuji_cindy'?{src:'assets/davinci-night/cindy-complex-redline.webp',alt:'Синди: подтягивания, отжимания и приседания',size:[960,1460]}:null;
   render(host,c.exercises||[],art);
   if(host.childElementCount){
    const oldHead=body.querySelector('.du-line-header');
