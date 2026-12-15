@@ -24,3 +24,7 @@
 #duSkillLibrary .du-skill-img{display:block;width:auto;max-width:100%;max-height:270px;object-fit:contain;margin:9px auto 0;border-radius:8px}
 #duSkillLibrary .du-skill-source{display:inline-flex;min-height:44px;align-items:center;padding:0 3px;color:var(--acc);text-decoration:underline;text-underline-offset:2px;font-size:.79rem}
 #duSkillLibrary .du-skill-action{margin:6px 0 2px;min-height:44px}
+
+#duSkillLibrary .du-skill-art{margin:8px 0}
+#duSkillLibrary .du-skill-art:empty,#duSkillLibrary .du-skill-art-anchor{display:none}
+#duSkillLibrary .du-skill-log{min-height:44px}

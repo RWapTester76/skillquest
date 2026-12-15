@@ -10,3 +10,6 @@
 .du-micro-art-dialog img{display:block;width:100%;max-height:59dvh;object-fit:contain;background:#14151b;border-radius:8px}
 .du-micro-art-dialog p{font-size:.87rem;line-height:1.35}
 .du-micro-art-dialog .btn{width:100%;min-height:44px}
+
+.du-micro-art-dialog .du-micro-art-frame{max-height:59dvh;overflow:auto;margin-top:8px;overscroll-behavior:contain}
+.du-micro-art-dialog .du-micro-art-frame.is-zoomed img{height:auto;max-height:none;max-width:none;width:max(580px,140%)}

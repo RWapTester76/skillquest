@@ -1,6 +1,17 @@
 (() => {
   'use strict';
   const art=Object.freeze({
+    "back/support":["assets/du-elements-redline/back-support.webp", "Держи кольца и оставляй часть веса на стопах."],
+    "back/skin":["assets/du-elements-redline/back-skin.webp", "Контролируемый переворот в группировке с опорой для ног."],
+    "back/tuck":["assets/du-elements-redline/back-tuck.webp", "Грудь направлена к полу, колени согнуты, локти прямые."],
+    "back/full":["assets/du-elements-redline/back-full.webp", "Горизонтальное тело грудью к полу, прямые ноги и локти."],
+    "flag/pole":["assets/du-elements-redline/flag-pole.webp", "Верхняя рука тянет, нижняя отталкивает, стопы на полу."],
+    "flag/tuck":["assets/du-elements-redline/flag-tuck.webp", "Руки на закреплённой стойке, колени согнуты, таз не опускается."],
+    "flag/full":["assets/du-elements-redline/flag-full.webp", "Руки на закреплённой стойке, ноги вместе, корпус горизонтален."],
+    "handstand/support":["assets/du-elements-redline/handstand-support.webp", "Наклонный упор с прямыми руками, кисти на неподвижной опоре."],
+    "handstand/wall-walk":["assets/du-elements-redline/handstand-wall-walk.webp", "Ладони на полу, стопы на стене; высота остаётся контролируемой."],
+    "handstand/free":["assets/du-elements-redline/handstand-free.webp", "Ладони на полу, локти прямые; тело вытянуто вертикально без опоры."],
+    "pistol/full":["assets/du-elements-redline/pistol-full.webp", "Присед на одной ноге: опорная стопа целиком на полу, вторая нога вытянута вперёд."],
     'lever/hollow':['assets/davinci-night/lever-hollow-redline.webp','Лёжа на спине: для лёгкого варианта согни колени и оставь поясницу у пола.'],
     'lever/active':['assets/davinci-night/lever-active-redline.webp','Вис на прямых руках. Если тяжело, оставь часть веса на ногах.'],
     'lever/scapular':['assets/davinci-night/lever-scapular-redline.webp','На перекладине корпус немного поднимается движением лопаток, локти не сгибаются.'],
@@ -23,19 +34,31 @@
   const close=make('button','btn');close.type='button';close.textContent='Закрыть';
   close.addEventListener('click',()=>dialog.close());
   const big=make('img'),description=make('p');
-  dialog.append(heading,big,description,close);
+  const frame=make('div','du-micro-art-frame'), zoom=make('button','btn btn-sm');
+  zoom.type='button';
+  zoom.textContent='Увеличить';
+  zoom.setAttribute('aria-pressed','false');
+  function setZoom(on){
+    frame.classList.toggle('is-zoomed',on);
+    zoom.setAttribute('aria-pressed',String(on));
+    zoom.textContent=on?'По ширине экрана':'Увеличить';
+    frame.scrollLeft=0;frame.scrollTop=0;
+  }
+  zoom.addEventListener('click',()=>setZoom(!frame.classList.contains('is-zoomed')));
+  frame.append(big);
+  dialog.append(heading,zoom,frame,description,close);
   document.body.append(dialog);
   function open(info,name){
     if(dialog.open)return;
     heading.textContent=name||'Техника упражнения';
     big.src=info[0];big.alt=info[1];
     description.textContent=info[1];
-    dialog.showModal();
+    dialog.showModal();setZoom(false);
   }
   function render(target,step){
     if(!target||!step)return;
     const token=step.route+'/'+step.step;
-    if(target.dataset.artStep===token)return;
+    if(target.dataset.artStep===token&&target.firstElementChild)return;
     target.dataset.artStep=token;
     target.replaceChildren();
     const info=art[token];
