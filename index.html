@@ -1310,7 +1310,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <script>(function(){const byDay=['assets/splash-week/splash-sunday-rest.jpeg','assets/splash-week/splash-monday-pushups.jpeg','assets/splash-week/splash-tuesday-step-ups.jpeg','assets/splash-week/splash-wednesday-deadlift.jpeg','assets/splash-week/splash-thursday-dips.jpeg','assets/splash-week/splash-friday-plank.jpeg','assets/splash-week/splash-saturday-run.jpeg'];const labels=['Воскресенье — отдых','Понедельник — отжимания','Вторник — зашагивание на платформу','Среда — становая тяга с гирей','Четверг — отжимания на брусьях','Пятница — планка с касанием плеч','Суббота — бег в гору'];const day=new Date().getDay(),image=document.getElementById('weeklySplashImage'),scene=image?.closest('.fs-scene');if(!image)return;image.alt=labels[day];image.onerror=function(){this.onerror=null;this.src='assets/redline_splash_23922_qc.png';};image.src=byDay[day];if(scene)scene.style.setProperty('--du-splash-bg','url("'+byDay[day]+'")');})();</script>
       
     </div>
-    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.88"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.91</small></div>
+    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.92"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.92</small></div>
     <h1>Лучше, чем вчера.</h1>
     <p>Сила. Движение. Рост.</p>
     <div class="fs-track" aria-hidden="true"><i></i></div>
@@ -1318,14 +1318,14 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <button class="fs-skip" onclick="fujiCue('start')">🔊 Проверить звук</button>
       <button class="fs-skip" onclick="fujiDismissSplash()">Начать →</button>
     </div>
-    <div class="fs-ver">REDLINE EDITION / v23.9.91</div>
+    <div class="fs-ver">REDLINE EDITION / v23.9.92</div>
   </div>
 </div>
 <div class="app">
   <header class="header">
     <div class="logo-wrap"><img class="fuji-head" src="assets/du21_avatar_redline_qc.png" alt="ДаВинчи">
       <div class="logo"><img class="du-mark" src="assets/du_stopwatch_redline_header.jpg" alt="ДУ · секундомер" width="40" height="40" style="width:clamp(34px,9.6vw,40px)!important;height:clamp(34px,9.6vw,40px)!important;object-fit:contain;border-radius:8px;background:#090909"></div>
-      <div class="logo-ver" id="logoVersion">v23.9.91</div>
+      <div class="logo-ver" id="logoVersion">v23.9.92</div>
     </div>
     <div class="xp-mini" onclick="navTo('v-stat')">
       <div class="xp-mini-lvl" id="headLvl">1</div>
@@ -5497,7 +5497,7 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
 }
 @media(max-width:380px){nav.nav-bottom .du-brand-nav{flex-basis:24px!important;width:24px!important;height:24px!important}}
 </style>
-<script id="du-v23942-version-label">(()=>{const v='v23.9.91',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.88');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
+<script id="du-v23942-version-label">(()=>{const v='v23.9.92',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.88');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
 
 
 <style id="du-v23940-front-lever">
@@ -5742,8 +5742,9 @@ nav.nav-bottom .du-brand-nav{display:block!important;object-fit:contain!importan
     const parts=(item.blockExMapped||[]).map((x,i)=>({name:x.exName||x.name||'Упражнение '+(i+1),poster:exercises.find(e=>String(e.id)===String(x.exId))?.poster}));
     const remaining=(c.phase==='prep'||c.phase==='rest')?Math.max(0,Math.ceil((c.deadline-Date.now())/1000)):0;
     const shown=c.phase==='work'?Math.floor((Date.now()-c.workStartedAt)/1000):remaining;
-    const phaseText={ready:'Готов к старту',prep:'Подготовка',work:'Работа',rest:'Отдых',next:'Готов к кругу'}[c.phase]||'Готов';
-    const phaseHint={ready:'Выбери число кругов. Подготовка: '+c.prepSeconds+' с.',prep:'Займи исходное положение.',work:'Выполни все 7 движений и отметь круг вручную.',rest:'Круг '+c.rounds+' завершён. Затем начни следующий.',next:'Отдых окончен. Начни круг, когда будешь готов.'}[c.phase];
+    const restPrep=c.phase==='rest'&&remaining<=3;
+    const phaseText={ready:'Готов к старту',prep:'Подготовка',work:'Работа',rest:restPrep?'Подготовка':'Отдых'}[c.phase]||'Готов';
+    const phaseHint={ready:'Выбери число кругов. Подготовка: '+c.prepSeconds+' с.',prep:'Займи исходное положение.',work:'Выполни все движения и отметь круг вручную.',rest:restPrep?'Приготовься: следующий круг начнётся автоматически.':'Следующий круг начнётся автоматически после отдыха.'}[c.phase];
     const previousList=document.querySelector('#execBody .du45-sequence');
     const showMoves=previousList?previousList.open:window.innerHeight>=500;
     const moves=parts.map((p,i)=>'<li class="du45-move"><span class="du45-num" aria-hidden="true">'+(i+1)+'</span>'+(p.poster?'<img src="'+escapeHtml(p.poster)+'" alt="">':'<span class="du45-thumb"></span>')+'<span class="du45-name">'+escapeHtml(p.name)+'</span></li>').join('');
@@ -5754,8 +5755,7 @@ nav.nav-bottom .du-brand-nav{display:block!important;object-fit:contain!importan
     if(c.phase==='ready')action='<button class="btn btn-primary btn-full" onclick="du45StartPrep()">▶ Начать · '+c.prepSeconds+' с подготовки</button>';
     else if(c.phase==='prep')action='<p class="du45-wait">Работа начнётся автоматически после подготовки.</p>';
     else if(c.phase==='work')action='<button class="btn btn-primary btn-full" onclick="du45CompleteRound()">✓ Круг завершён</button>';
-    else if(c.phase==='rest')action='<p class="du45-wait">Следующий круг запускается вручную после отдыха.</p>';
-    else action='<button class="btn btn-primary btn-full" onclick="du45StartNextRound()">▶ Начать круг '+(c.rounds+1)+'</button>';
+    else if(c.phase==='rest')action='<p class="du45-wait">Последние 3 секунды — подготовка к следующему кругу.</p>';
     const early=c.rounds?'<button class="btn btn-full" onclick="du45FinishEarly()">'+(c.phase==='work'?'Закончить после текущего круга':'Завершить после круга '+c.rounds)+'</button>':'';
     document.getElementById('execFooter').innerHTML='<div class="du45-actions">'+action+early+'</div>';
   }
@@ -5765,11 +5765,30 @@ nav.nav-bottom .du-brand-nav{display:block!important;object-fit:contain!importan
   function du45BeginCountdown(phase,seconds){const s=execState,c=s?.bronsonCircuit;if(!s||!c)return;clearInterval(c.int);c.int=null;c.phase=phase;s.phase=phase;c.deadline=Date.now()+seconds*1000;c.lastCue=0;if(phase==='prep')execTimerCue('prep');else execTimerCue('rest');du45EnsureTick();du45Wake();renderExecScreen();}
   function du45Wake(){const s=execState;if(!s||s.bronsonWakeLock||!navigator.wakeLock)return;navigator.wakeLock.request('screen').then(lock=>{if(execState===s)s.bronsonWakeLock=lock;else lock.release().catch(()=>{});}).catch(()=>{});}
   window.du45StartPrep=function(){const s=execState,c=s?.bronsonCircuit;if(!s||!c||c.phase!=='ready')return;if(s.timerOptions.sound)fujiUnlock();startWorkoutClock();du45BeginCountdown('prep',c.prepSeconds);};
-  function du45StartWork(){const s=execState,c=s?.bronsonCircuit;if(!s||!c)return;c.phase='work';s.phase='work';c.workStartedAt=Date.now();c.deadline=0;execTimerCue('start');du45EnsureTick();du45Wake();renderExecScreen();}
-  window.du45StartNextRound=function(){const c=execState?.bronsonCircuit;if(!c||c.phase!=='next')return;du45BeginCountdown('prep',c.prepSeconds);};
-  function du45Tick(){const s=execState,c=s?.bronsonCircuit;if(!s||!c)return;const now=Date.now();if(c.phase==='prep'||c.phase==='rest'){const left=Math.max(0,Math.ceil((c.deadline-now)/1000));const el=document.getElementById('du45Clock');if(el)el.textContent=fmt(left);if(left>0&&left<=3&&c.lastCue!==left){c.lastCue=left;if(s.timerOptions.sound)duCountdownTone(left);}if(left>0)return;if(c.phase==='prep'){c.phase='work';s.phase='work';c.workStartedAt=c.deadline;execTimerCue('start');renderExecScreen();}else{clearInterval(c.int);c.int=null;if(s.roundTimer)s.roundTimer.int=null;c.phase='next';s.phase='work';execTimerCue('restEnd');renderExecScreen();}return;}if(c.phase==='work'){const el=document.getElementById('du45Clock');if(el)el.textContent=fmt(Math.floor((now-c.workStartedAt)/1000));}}
-  function du45SaveCompleted(){const s=execState,c=s?.bronsonCircuit,item=s?.exercises?.[s.currentIndex];if(!s||!c||!item||!c.rounds)return;clearInterval(c.int);c.int=null;s.currentRounds=c.rounds;s.roundTimer={int:null};recordRoundBlock(s,item);s.bronsonRounds=c.rounds;s.bronsonWorkSeconds=c.totalWorkSeconds;s.bronsonRestSeconds=c.restSeconds;s.bronsonTargetRounds=c.targetRounds;s.bronsonLaps=c.laps.slice();stepExecExercise(Date.now());}
-  window.du45CompleteRound=function(){const s=execState,c=s?.bronsonCircuit;if(!s||!c||c.phase!=='work')return;const now=Date.now(),seconds=Math.max(1,Math.floor((now-c.workStartedAt)/1000));c.totalWorkSeconds+=seconds;c.laps.push(seconds);s.laps.push(seconds);c.rounds++;s.currentRounds=c.rounds;execTimerCue('workEnd');if(s.timerOptions.vibration&&navigator.vibrate)navigator.vibrate([45,50,45]);if(c.stopAfterCurrent||c.rounds>=c.targetRounds){du45SaveCompleted();return;}du45BeginCountdown('rest',c.restSeconds);};
+  function du45StartWork(at){const s=execState,c=s?.bronsonCircuit;if(!s||!c||!['prep','rest'].includes(c.phase))return;c.phase='work';s.phase='work';c.workStartedAt=at;c.deadline=0;execTimerCue('start');du45EnsureTick();du45Wake();renderExecScreen();}
+  function du45Tick(){
+    const s=execState,c=s?.bronsonCircuit;if(!s||!c||s.summary)return;
+    const now=Date.now();
+    if(c.phase==='prep'||c.phase==='rest'){
+      const left=Math.max(0,Math.ceil((c.deadline-now)/1000));
+      const el=document.getElementById('du45Clock');if(el)el.textContent=fmt(left);
+      if(left>0&&left<=3&&c.lastCue!==left){
+        c.lastCue=left;
+        if(c.phase==='rest'){
+          const pill=document.querySelector('#execBody .du45-pill'),help=document.querySelector('#execBody .du45-help');
+          if(pill)pill.textContent='Подготовка';
+          if(help)help.textContent='Приготовься: следующий круг начнётся автоматически.';
+        }
+        if(s.timerOptions.sound)duCountdownTone(left);
+      }
+      if(left>0)return;
+      du45StartWork(c.deadline);
+      return;
+    }
+    if(c.phase==='work'){const el=document.getElementById('du45Clock');if(el)el.textContent=fmt(Math.max(0,Math.floor((now-c.workStartedAt)/1000)));}
+  }
+  function du45SaveCompleted(){const s=execState,c=s?.bronsonCircuit,item=s?.exercises?.[s.currentIndex];if(!s||!c||!item||!c.rounds||c.phase==='summary')return;c.phase='summary';clearInterval(c.int);c.int=null;s.currentRounds=c.rounds;s.roundTimer={int:null};recordRoundBlock(s,item);s.bronsonRounds=c.rounds;s.bronsonWorkSeconds=c.totalWorkSeconds;s.bronsonRestSeconds=c.restSeconds;s.bronsonTargetRounds=c.targetRounds;s.bronsonLaps=c.laps.slice();stepExecExercise(Date.now());}
+  window.du45CompleteRound=function(){const s=execState,c=s?.bronsonCircuit;if(!s||!c||c.phase!=='work')return;const now=Date.now(),seconds=Math.max(1,Math.floor((now-c.workStartedAt)/1000));c.totalWorkSeconds+=seconds;c.laps.push(seconds);s.laps.push(seconds);c.rounds++;s.currentRounds=c.rounds;if(c.stopAfterCurrent||c.rounds>=c.targetRounds){du45SaveCompleted();return;}du45BeginCountdown('rest',c.restSeconds);};
   window.du45FinishEarly=function(){const s=execState,c=s?.bronsonCircuit;if(!s||!c||!c.rounds)return;if(c.phase==='work'){if(!confirm('Сохранить после завершения текущего круга?'))return;c.stopAfterCurrent=true;c.targetRounds=c.rounds+1;renderExecScreen();return;}if(!confirm('Сохранить '+c.rounds+' завершённых '+(c.rounds===1?'круг':c.rounds<5?'круга':'кругов')+'?'))return;du45SaveCompleted();};
   const oldFinishActive=finishActiveWorkout;finishActiveWorkout=function(){const c=execState?.bronsonCircuit;if(c){du45FinishEarly();return;}return oldFinishActive.apply(this,arguments);};
   const oldFinish=finishExecution;finishExecution=function(at){const s=execState;if(s?.bronsonCircuit){clearInterval(s.bronsonCircuit.int);s.bronsonCircuit.int=null;s.bronsonWakeLock?.release?.().catch(()=>{});s.bronsonWakeLock=null;}return oldFinish.apply(this,arguments);};
@@ -5777,7 +5796,7 @@ nav.nav-bottom .du-brand-nav{display:block!important;object-fit:contain!importan
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&execState?.bronsonCircuit)du45Tick();});
   const oldResult=fujiNormalResult;fujiNormalResult=function(){const r=oldResult.apply(this,arguments),c=execState?.bronsonCircuit;if(!c)return r;const item=execState.exercises[0];return {...r,mode:'bronson',rounds:c.rounds,targetRounds:c.targetRounds,restSeconds:c.restSeconds,workSeconds:c.totalWorkSeconds,laps:c.laps.slice(),exerciseStats:(item?.blockExMapped||[]).map(x=>({name:x.exName||x.name||'Упражнение',rounds:c.rounds,unknown:true}))};};
   const oldSummary=fujiSummary;fujiSummary=function(r){if(r?.mode==='bronson'){return '<div class="fuji-summary" style="text-align:left"><p>Круги: <b>'+r.rounds+' из '+r.targetRounds+'</b></p><p>Время работы: <b>'+fmt(r.workSeconds)+'</b> · отдых между кругами: '+fmt(r.restSeconds)+'</p><h3>Упражнения в связке</h3>'+(r.exerciseStats||[]).map((x,i)=>'<div class="exercise-item"><b>'+(i+1)+'. '+escapeHtml(x.name)+'</b><p>выполнено в каждом круге</p></div>').join('')+'</div>';}return oldSummary.apply(this,arguments);};
-  const oldDetail=fujiDetail;fujiDetail=function(id){oldDetail.apply(this,arguments);const item=complexes.find(x=>String(x.id)===String(id));if(!item?.manualCircuit)return;const host=document.getElementById('fujiDetailList');host.insertAdjacentHTML('afterbegin','<div class="card"><b>7 движений подряд</b><p>Подготовка '+item.prepSeconds+' секунд. После каждого круга — отдых, который можно выбрать в таймере.</p></div>');const modal=document.querySelector('#m-fuji-detail');const start=modal?.querySelector('.btn-primary');if(start)start.textContent='▶ Запустить Bronson Set';const label=modal?.querySelector('label[for="fujiTarget"]');if(label)label.hidden=true;const target=document.getElementById('fujiTarget');if(target)target.hidden=true;const row=target?.nextElementSibling;if(row?.classList.contains('btn-row'))row.hidden=true;};
+  const oldDetail=fujiDetail;fujiDetail=function(id){oldDetail.apply(this,arguments);const item=complexes.find(x=>String(x.id)===String(id));if(!item?.manualCircuit)return;const host=document.getElementById('fujiDetailList');host.insertAdjacentHTML('afterbegin','<div class="card"><b>7 движений подряд</b><p>Подготовка '+item.prepSeconds+' секунд. После каждого круга, кроме последнего, — настраиваемый отдых. Следующий круг запускается автоматически.</p></div>');const modal=document.querySelector('#m-fuji-detail');const start=modal?.querySelector('.btn-primary');if(start)start.textContent='▶ Запустить Bronson Set';const label=modal?.querySelector('label[for="fujiTarget"]');if(label)label.hidden=true;const target=document.getElementById('fujiTarget');if(target)target.hidden=true;const row=target?.nextElementSibling;if(row?.classList.contains('btn-row'))row.hidden=true;};
   const oldLaunch=fujiLaunch;fujiLaunch=function(mode){const c=complexes.find(x=>String(x.id)===String(fujiSelected));if(!c?.manualCircuit)return oldLaunch.apply(this,arguments);closeModal('m-fuji-detail');selectedDate=new Date(TODAY);const id='du_bronson_session_'+uid(),date=isoDate(TODAY);const block={type:'rounds',name:c.name,time:0,manualCircuit:true,targetRounds:c.targetRounds||4,restSeconds:c.restSeconds||180,prepSeconds:c.prepSeconds||10,blockEx:c.exercises.map(x=>JSON.parse(JSON.stringify(x)))};startCalendarTraining(id,{id,name:c.name,time:'18:00',days:[TODAY.getDay()],startDate:date,endDate:date,exercises:[block]});};
 })();
 </script>
@@ -5870,7 +5889,7 @@ window.duUpdateStorageHealth();
 </style>
 <link rel="stylesheet" href="assets/du-catalog.css?v=23.9.85">
 <script src="assets/du-catalog-data.js?v=23.9.85"></script>
-<script src="assets/du-catalog-runner.js?v=23.9.85"></script>
+<script src="assets/du-catalog-runner.js?v=23.9.92"></script>
 <link rel="stylesheet" href="assets/du-complex-visual.css?v=23.9.85">
 <script src="assets/du-complex-visual.js?v=23.9.89"></script>
 <script src="assets/du-catalog.js?v=23.9.89"></script>
@@ -6024,10 +6043,10 @@ openFujiFrame=function(btn){
 <script src="assets/du-skill-library.js?v=23.9.90"></script>
 <link rel="stylesheet" href="assets/du-slate-home.css?v=23.9.87">
 <script src="assets/du-slate-home.js?v=23.9.87"></script>
-<link rel="stylesheet" href="assets/du-minimal91.css?v=23.9.91">
-<link rel="stylesheet" href="assets/du-minimal91-refine.css?v=23.9.91">
-<link rel="stylesheet" href="assets/du-poster-frames.css?v=23.9.91">
-<script src="assets/du-minimal91-switch.js?v=23.9.91"></script>
-<script src="assets/du-poster-frames.js?v=23.9.91"></script>
+<link rel="stylesheet" href="assets/du-minimal91.css?v=23.9.92">
+<link rel="stylesheet" href="assets/du-minimal91-refine.css?v=23.9.92">
+<link rel="stylesheet" href="assets/du-poster-frames.css?v=23.9.92">
+<script src="assets/du-minimal91-switch.js?v=23.9.92"></script>
+<script src="assets/du-poster-frames.js?v=23.9.92"></script>
 </body>
 </html>
