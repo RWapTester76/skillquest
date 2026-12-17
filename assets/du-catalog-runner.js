@@ -135,7 +135,7 @@
     function snapshot() {
       const at=finishedAt??vclock();
       const edge=phase==='prep' ? nextAt : Math.min(nextAt??Infinity,endLimit()||Infinity,mode==='emom'?emomEnd():Infinity);
-      return {phase,phaseSerial,round:round+1,index:stepIndex,item:current(),rounds:full,goal,missed,paused:frozen!==null,
+      return {phase,phaseSerial,round:round+1,index:stepIndex,item:current(),rounds:full,goal,missed,paused:frozen!==null,betweenRounds:phase==='rest'&&segment==='main'&&stepIndex===0,
         elapsed:Math.max(0,Math.floor((at-activeAt)/1000)),left:Number.isFinite(edge)?Math.max(0,(edge-at)/1000):null,
         totalLeft:limit?Math.max(0,(activeAt+limit-Math.max(activeAt,at))/1000):null};
     }
@@ -257,14 +257,15 @@
       save.hidden=discard.hidden=!summary;
       qualityLabel.hidden=!summary;
       stepOK.hidden=!!options.micro||z.phase!=='work';stepOK.disabled=z.paused;
-      const sig=[z.phase,z.round,z.index].join(':');
+      const roundPrep=z.betweenRounds&&z.left!==null&&z.left<=3;
+      const sig=[z.phase,z.round,z.index,roundPrep].join(':');
       if(sig!==previous){
         previous=sig;
-        phaseLine.textContent={prep:'Подготовка',rest:'Отдых',emomRest:'До следующей минуты',work:'Задание',summary:'Итоги'}[z.phase];
-        stepTitle.textContent=summary?(options.micro?'Итог микрошага':'Тренировка завершена'):z.phase==='prep'?'Приготовься':z.phase==='work'?(it?.name||'Упражнение'):'Восстанови дыхание';
+        phaseLine.textContent=roundPrep?'Подготовка':{prep:'Подготовка',rest:'Отдых',emomRest:'До следующей минуты',work:'Задание',summary:'Итоги'}[z.phase];
+        stepTitle.textContent=summary?(options.micro?'Итог микрошага':'Тренировка завершена'):(z.phase==='prep'||roundPrep)?'Приготовься':z.phase==='work'?(it?.name||'Упражнение'):'Восстанови дыхание';
         dose.textContent=summary ? (options.micro?fmt(z.elapsed):(engine.result().reps+' повт.'+(engine.result().meters?' · '+engine.result().meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':''))):
           z.phase!=='work'?'':[it?.maxReps?'по факту':it?.reps!=null?it.reps+' повт.':'',it?.meters?(it.feet ? it.feet+' ft / ' : '')+it.meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':'',it?.seconds?(options.micro?fmt(it.seconds):it.seconds+' с'):'',it?.side==='left'||it?.side==='L'?'левая':it?.side==='right'||it?.side==='R'?'правая':it?.side||''].filter(Boolean).join(' · ');
-        hint.textContent=z.phase==='work'?(it?.note||''):'';
+        hint.textContent=z.phase==='work'?(it?.note||''):z.betweenRounds?'Следующий круг начнётся автоматически.':'';
         field.hidden=z.phase!=='work'||!(it?.maxReps||it?.reps!=null);
         reps.value=it?.maxReps?'':(it?.reps??'');reps.disabled=z.paused;
         stepOK.textContent=it?.meters?'Дистанция пройдена':it?.seconds?'Закончить этап':'Готово';
