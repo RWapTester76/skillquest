@@ -1310,7 +1310,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <script>(function(){const byDay=['assets/splash-week/splash-sunday-rest.jpeg','assets/splash-week/splash-monday-pushups.jpeg','assets/splash-week/splash-tuesday-step-ups.jpeg','assets/splash-week/splash-wednesday-deadlift.jpeg','assets/splash-week/splash-thursday-dips.jpeg','assets/splash-week/splash-friday-plank.jpeg','assets/splash-week/splash-saturday-run.jpeg'];const labels=['Воскресенье — отдых','Понедельник — отжимания','Вторник — зашагивание на платформу','Среда — становая тяга с гирей','Четверг — отжимания на брусьях','Пятница — планка с касанием плеч','Суббота — бег в гору'];const day=new Date().getDay(),image=document.getElementById('weeklySplashImage'),scene=image?.closest('.fs-scene');if(!image)return;image.alt=labels[day];image.onerror=function(){this.onerror=null;this.src='assets/redline_splash_23922_qc.png';};image.src=byDay[day];if(scene)scene.style.setProperty('--du-splash-bg','url("'+byDay[day]+'")');})();</script>
       
     </div>
-    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.92"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.92</small></div>
+    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.93"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.93</small></div>
     <h1>Лучше, чем вчера.</h1>
     <p>Сила. Движение. Рост.</p>
     <div class="fs-track" aria-hidden="true"><i></i></div>
@@ -1318,14 +1318,14 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <button class="fs-skip" onclick="fujiCue('start')">🔊 Проверить звук</button>
       <button class="fs-skip" onclick="fujiDismissSplash()">Начать →</button>
     </div>
-    <div class="fs-ver">REDLINE EDITION / v23.9.92</div>
+    <div class="fs-ver">REDLINE EDITION / v23.9.93</div>
   </div>
 </div>
 <div class="app">
   <header class="header">
     <div class="logo-wrap"><img class="fuji-head" src="assets/du21_avatar_redline_qc.png" alt="ДаВинчи">
       <div class="logo"><img class="du-mark" src="assets/du_stopwatch_redline_header.jpg" alt="ДУ · секундомер" width="40" height="40" style="width:clamp(34px,9.6vw,40px)!important;height:clamp(34px,9.6vw,40px)!important;object-fit:contain;border-radius:8px;background:#090909"></div>
-      <div class="logo-ver" id="logoVersion">v23.9.92</div>
+      <div class="logo-ver" id="logoVersion">v23.9.93</div>
     </div>
     <div class="xp-mini" onclick="navTo('v-stat')">
       <div class="xp-mini-lvl" id="headLvl">1</div>
@@ -1801,9 +1801,9 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
    <select class="field-input" id="dailyLimit" onchange="setDailyLimit()"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select>
   </div>
   <p class="note">Число заданий меняется со следующего дня. Новые и включённые задания могут заполнить свободные места сегодня. Уже выбранные остаются до конца дня.</p>
-  <div id="dailyPoolList"></div>
+
   <h4>Добавить задание</h4>
-  <div class="field-group"><label class="field-label" for="dailyExercise">Упражнение</label><select class="field-input" id="dailyExercise" onchange="updateDailyDoseLabel()"></select></div>
+  <div class="field-group"><label class="field-label" for="duChoose">Упражнение</label><button type="button" class="field-input" id="duChoose">Найти упражнение</button><select style="display:none!important" id="dailyExercise" onchange="updateDailyDoseLabel()"></select></div>
   <button class="btn btn-sm" onclick="closeModal('m-daily-tasks');openExModal()">+ Создать упражнение</button>
   <div class="field-group"><label class="field-label" for="dailyName">Название задания, по желанию</label><input class="field-input" id="dailyName" placeholder="Например, стойка у стены"></div>
   <div class="field-row">
@@ -1812,6 +1812,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
   </div>
   <p id="dailyDoseHint" class="note" hidden>Цель на каждую сторону. Между сторонами таймер даёт 5 секунд на смену.</p>
   <button class="btn btn-primary btn-full" id="duDailyAdd" onclick="addDailyPool()">Добавить в список</button>
+  <h4>Мои задания</h4><div id="dailyPoolList"></div>
   <button class="modal-close" onclick="closeModal('m-daily-tasks')">Готово</button>
  </div>
 </div>
@@ -5497,7 +5498,7 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
 }
 @media(max-width:380px){nav.nav-bottom .du-brand-nav{flex-basis:24px!important;width:24px!important;height:24px!important}}
 </style>
-<script id="du-v23942-version-label">(()=>{const v='v23.9.92',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.88');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
+<script id="du-v23942-version-label">(()=>{const v='v23.9.93',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.93');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
 
 
 <style id="du-v23940-front-lever">
@@ -5889,7 +5890,7 @@ window.duUpdateStorageHealth();
 </style>
 <link rel="stylesheet" href="assets/du-catalog.css?v=23.9.85">
 <script src="assets/du-catalog-data.js?v=23.9.85"></script>
-<script src="assets/du-catalog-runner.js?v=23.9.92"></script>
+<script src="assets/du-catalog-runner.js?v=23.9.93"></script>
 <link rel="stylesheet" href="assets/du-complex-visual.css?v=23.9.85">
 <script src="assets/du-complex-visual.js?v=23.9.89"></script>
 <script src="assets/du-catalog.js?v=23.9.89"></script>
@@ -6043,10 +6044,186 @@ openFujiFrame=function(btn){
 <script src="assets/du-skill-library.js?v=23.9.90"></script>
 <link rel="stylesheet" href="assets/du-slate-home.css?v=23.9.87">
 <script src="assets/du-slate-home.js?v=23.9.87"></script>
-<link rel="stylesheet" href="assets/du-minimal91.css?v=23.9.92">
-<link rel="stylesheet" href="assets/du-minimal91-refine.css?v=23.9.92">
-<link rel="stylesheet" href="assets/du-poster-frames.css?v=23.9.92">
-<script src="assets/du-minimal91-switch.js?v=23.9.92"></script>
-<script src="assets/du-poster-frames.js?v=23.9.92"></script>
+<link rel="stylesheet" href="assets/du-minimal91.css?v=23.9.93">
+<link rel="stylesheet" href="assets/du-minimal91-refine.css?v=23.9.93">
+<link rel="stylesheet" href="assets/du-poster-frames.css?v=23.9.93">
+<script src="assets/du-minimal91-switch.js?v=23.9.93"></script>
+<script src="assets/du-poster-frames.js?v=23.9.93"></script>
+<style>
+#execScreen.on:has(#duReport){height:100dvh!important;max-height:100dvh!important;overflow:auto!important;padding:env(safe-area-inset-top) 0 0!important;display:flex!important;flex-direction:column!important}
+#execScreen:has(#duReport) .exec-header{display:none!important}
+#execScreen #execBody:has(#duReport){flex:1 0 auto!important;display:flex!important;order:1!important;max-height:none!important;height:auto!important;overflow:visible!important;padding:12px 16px!important;margin:0 auto!important;width:100%!important;max-width:560px!important}
+#execScreen:has(#duReport) #execFooter{position:static!important;order:2!important;display:grid!important;grid-template-columns:1fr!important;gap:4px!important;padding:8px 16px max(6px,env(safe-area-inset-bottom))!important;max-width:560px!important;margin:0 auto!important}
+#execScreen:has(#duReport) #execFooter button{margin:0!important;min-height:44px!important;width:100%!important;font-size:15px!important}
+#execScreen:has(#duReport) #execFooter button:last-child{background:none!important;border:none!important;color:var(--mut)!important}
+#duReport{display:flex;flex-direction:column;justify-content:space-evenly;gap:10px;width:100%;min-width:0;align-self:stretch;font-variant-numeric:tabular-nums;text-align:left}
+#duReport .pair,#duPick .pair{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#duReport small,#duPick small{font-size:13px;color:var(--mut);display:block}
+#duReport .hero{border-radius:24px;position:relative;isolation:isolate;overflow:hidden;padding:18px;background:linear-gradient(120deg,#30223a,#15192c);color:white;display:grid;align-content:center;min-height:clamp(138px,28dvh,250px)}
+#duReport .hero img{position:absolute;right:0;top:0;width:49%;height:100%;object-fit:cover;object-position:center 25%;mask-image:linear-gradient(90deg,transparent,#000 45%);z-index:-1}
+#duReport .hero strong{font-size:clamp(40px,13vw,68px);letter-spacing:-.05em;line-height:1.2}
+#duReport .hero b,#duReport .move{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#duReport .hero b{width:65%;font-size:19px}
+#duReport .hero small{color:#efcde4}
+#duReport .bar{background:#828aa64a;height:10px;border-radius:8px;overflow:hidden;margin-top:12px}
+#duReport .bar div{background:var(--acc,#df9fc7);height:100%;border-radius:inherit}
+#duReport .num{font-size:21px}
+#duReport .detail{padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);display:grid;gap:6px}
+#duReport .move{line-height:1.25;font-size:16px}
+#duReport button,#duPick button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;min-height:44px}
+#duReport button{width:44px;background:#8882;border-radius:12px;font-size:24px}
+#duReport .gain{font-size:24px;color:var(--acc,#e09ec9);font-weight:850}
+#duPick{box-sizing:border-box;background:var(--bg2,#17192c);color:var(--txt,inherit);padding:16px;border:1px solid var(--line);border-radius:24px;width:min(96vw,520px);height:min(90dvh,740px);max-height:94dvh;margin:auto}
+#duPick[open]{display:flex;flex-direction:column;gap:8px}
+#duPick::backdrop{background:#070719aa}
+#duPick input{font-size:16px;flex-shrink:0}
+#duPick .filters{display:flex;gap:6px;overflow:auto;flex-shrink:0}
+#duPick .filters button{white-space:nowrap;padding:6px 12px;border-radius:14px;background:#8882;font-size:14px}
+#duPick button[aria-pressed=true]{background:var(--acc,#e6aed0);color:#14121c}
+#duMatches{overflow:auto;overscroll-behavior:contain}
+#duMatches button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px}
+#duMatches button:active{background:#8883}
+#duMatches small{margin-top:4px}
+#duChoose{text-align:left;white-space:normal;height:auto;min-height:46px;display:flex;justify-content:space-between;align-items:center}
+#duChoose:after{content:'⌕';font-size:23px}
+@media(max-height:610px){
+ #duReport{gap:6px}
+ #duReport .hero{padding:10px;min-height:112px}
+ #duReport .hero strong{font-size:36px}
+ #duReport .detail{padding:8px;gap:3px}
+ #duReport .num{font-size:17px}
+ #execScreen:has(#duReport) #execFooter{padding-top:2px!important}
+}
+</style>
+<dialog id="duPick" aria-labelledby="duPickTitle">
+ <div class="pair"><b id="duPickTitle">Выбери упражнение</b><button type="button" id="duBack">Назад</button></div>
+ <input id="duQuery" class="field-input" type="search" placeholder="Название, снаряд или зона тела" aria-label="Поиск упражнения" autofocus>
+ <div class="filters"></div>
+ <small id="duCount" aria-live="polite"></small>
+ <div id="duMatches"></div>
+</dialog>
+<script>
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const oldFinish=finishExecution;
+ finishExecution=function(...args){
+   const state=execState, already=state?.summary;
+   const result=oldFinish.apply(this,args);
+   if(!already && state?.summary && !state.bronsonCircuit && byId('execFooter').querySelector('.exec-finish')) showReport(state);
+   return result;
+ };
+ function showReport(state){
+   const log=state.setLog||[], groups=new Map();
+   if(!log.length)return;
+   let work=0;
+   for(const set of log){
+     const key=set.exId||set.name;
+     if(!groups.has(key))groups.set(key,{name:set.name,items:[],seconds:0,reps:0});
+     const row=groups.get(key);
+     row.items.push(set);
+     row.reps+=Number(set.reps)||0;
+     row.seconds+=Number(set.seconds)||0;
+     work+=Number(set.seconds)||0;
+   }
+   const rows=[...groups.values()], total=state.elapsedSeconds;
+   const split=work>0 && work<=total;
+   const xp=du20Xp(total,localScheduleDate(state.dateKey),state.trainId);
+   const report=document.createElement('section');
+   report.id='duReport';
+   report.innerHTML=`
+    <div class="pair"><b>Итоги тренировки</b><small>Выполнено ${state.completed.length} из ${state.exercises.length}</small></div>
+    <div class="hero"><img src="assets/result_proud.png" alt=""><b></b><strong>${fmt(total)}</strong><small>Общее время</small></div>
+    ${split?`<div><div class="pair"><div><small>В работе</small><b class="num">${fmt(work)}</b></div><b>${Math.round(100*work/total)}%</b><div style="text-align:right"><small>Вне подходов</small><b class="num">${fmt(total-work)}</b></div></div><div class="bar"><div style="width:${100*work/total}%"></div></div></div>`:''}
+    <div class="detail" aria-live="polite"></div>
+    <div class="pair"><small>После зачёта</small><span class="gain">+${xp.toLocaleString('ru-RU')} XP</span></div>`;
+   report.querySelector('.hero b').textContent=state.trainName;
+   report.querySelector('img').onerror=e=>e.target.remove();
+   const detail=report.querySelector('.detail');
+   function page(i){
+     const row=rows[i], sets=row.items, first=sets[0];
+     const stats=[sets.length+' подх.',row.reps && row.reps+' повт.',row.seconds && fmt(row.seconds)].filter(Boolean);
+     if(sets.length>1 && first.seconds && sets.every(x=>x.seconds===first.seconds))stats[0]=sets.length+' × '+fmt(first.seconds);
+     const max=Math.max(...sets.map(x=>Number(x.weight)||0));
+     const effort=sets.filter(x=>x.rpe!=null).map(x=>Number(x.rpe));
+     if(effort.length)stats.push('RPE до '+Math.max(...effort));
+     if(max)stats.push('до '+max+' кг');
+     detail.innerHTML=`<div class="pair"><small>Упражнение ${i+1} / ${rows.length}</small>${rows.length>1?'<div><button aria-label="Предыдущее">‹</button> <button aria-label="Следующее">›</button></div>':''}</div><b class="move"></b><span></span>`;
+     detail.querySelector('b').textContent=row.name;
+     detail.querySelector('span').textContent=stats.join(' · ');
+     detail.querySelectorAll('button').forEach((btn,j)=>btn.onclick=()=>page((i+(j?1:-1)+rows.length)%rows.length));
+   }
+   page(0);
+   byId('execBody').replaceChildren(report);
+   byId('execFooter').lastElementChild.textContent='Отменить без XP';
+   byId('execScreen').scrollTop=byId('execBody').scrollTop=0;
+ }
+ const source=byId('dailyExercise'),open=byId('duChoose'),dialog=byId('duPick'),query=byId('duQuery'),list=byId('duMatches');
+ const normalize=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/g,' ').trim();
+ const names=(ids,db)=>(ids||[]).map(id=>db.find(x=>x.id===id)?.name).filter(Boolean);
+ let entries=[],filter='';
+ const tabs=dialog.querySelector('.filters');
+ function render(){
+   const terms=normalize(query.value).split(' ');
+   const matches=entries.filter(x=>(!filter||x.tags.includes(filter))&&terms.every(t=>x.key.includes(t)));
+   byId('duCount').textContent=matches.length?'Найдено · '+matches.length:'Совпадений нет. Измени запрос или фильтр.';
+   list.replaceChildren();
+   for(const {ex,labels} of matches){
+     const btn=document.createElement('button'),desc=document.createElement('div'),note=document.createElement('small');
+     desc.textContent=ex.name;
+     note.textContent=[ex.format==='time'?'Время':'Повторы',...labels.slice(0,2)].join(' · ');
+     desc.append(note);btn.append(desc,source.value===ex.id?'✓':'›');
+     btn.onclick=()=>{
+       if(source.value!==ex.id){
+         source.value=ex.id;
+         const timed=ex.format==='time';
+         byId('dailyUnit').value=timed?'seconds':'reps';
+         byId('dailyTarget').value=timed?30:10;
+         source.dispatchEvent(new Event('change',{bubbles:true}));
+       }
+       open.textContent=ex.name;
+       dialog.close();
+     };
+     list.append(btn);
+   }
+   list.scrollTop=0;
+ }
+ open.onclick=()=>{
+   query.value='';filter='';tabs.replaceChildren();
+   const tags=new Set();
+   entries=exercises.map(ex=>{
+     const gear=names(ex.gears,gears),labels=[...gear,...names(ex.zones,zones)];
+     gear.forEach(g=>tags.add(g));
+     return {ex,labels,tags:[ex.format==='time'?'Время':'Повторы',...gear],key:normalize([ex.name,...labels,...names(ex.skills,skills)].join(' '))};
+   });
+   for(const label of ['', 'Время','Повторы',...tags]){
+     const btn=document.createElement('button');
+     btn.textContent=label||'Все';btn.setAttribute('aria-pressed',String(!label));
+     btn.onclick=()=>{
+       filter=label;
+       for(const el of tabs.children)el.setAttribute('aria-pressed',String(el===btn));
+       render();
+     };
+     tabs.append(btn);
+   }
+   render();dialog.showModal();fit();tabs.scrollLeft=0;
+ };
+ new MutationObserver(()=>{
+   open.textContent=source.value ? source.selectedOptions[0].textContent : 'Найти упражнение';
+ }).observe(source,{childList:true});
+ query.oninput=render;
+ byId('duBack').onclick=()=>dialog.close();
+ function fit(){
+   if(dialog.open && window.visualViewport){
+     const v=window.visualViewport;
+     dialog.style.height=Math.min(740,v.height*.94)+'px';
+     dialog.style.top=(v.offsetTop+v.height*.03)+'px';
+     dialog.style.bottom='auto';
+   }
+ }
+ window.visualViewport?.addEventListener('resize',fit);
+ window.visualViewport?.addEventListener('scroll',fit);
+ dialog.addEventListener('close',()=>dialog.removeAttribute('style'));
+})();
+</script>
 </body>
 </html>
