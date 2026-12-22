@@ -47,22 +47,6 @@
     library.setAttribute('aria-label',libraryLabel.textContent.trim());
     library.append(fresh('span','du85-nav-short-label','База'));
   }
-  // Small line icons belong to this theme; the original Redline assets remain available.
-  const glyphs={
-    'v-home':'<path d="m3 10 9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 20v-6h6v6"/>',
-    'v-main':'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
-    library:'<path d="M3 5h4v14H3zm6 0h4v14H9zm6 1 4-1 3 13-4 1z"/>',
-    'v-stat':'<path d="M3 20h18M6 17v-6m6 6V7m6 10V4"/>',
-    'v-prof':'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
-    duQuickTimer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
-    fabBtn:'<path d="M12 5v14M5 12h14"/>'
-  };
-  navigation?.querySelectorAll('button').forEach(button=>{
-    const art=glyphs[button.dataset.v||button.id];
-    if(art){const holder=fresh('span','du85-rail-icon');holder.setAttribute('aria-hidden','true');
-      holder.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+art+'</svg>';
-      button.prepend(holder);}
-  });
   const oldDateSlot=document.createComment('date slot');
   date.before(oldDateSlot);
   const dailySlot=document.createComment('original personal list slot');
