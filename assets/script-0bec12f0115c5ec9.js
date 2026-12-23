@@ -33,7 +33,8 @@ async function duToggleTrainForDate(trainId,date){
       if(e.type === 'rounds'){
         const v = await askPrompt('🔁 «'+e.name+'»\nСколько кругов выполнили?', '0');
         if(v===null)return;
-        const r = parseInt(v, 10) || 0;
+        const r = Number(v);
+        if(!v.trim()||!Number.isInteger(r)||r<0||r>1000){toast('Укажи целое число кругов от 0 до 1000');return;}
         roundsInfo[idx] = r;
         xp += xpForOneRound(e) * r;
         actualExs.push({...e, actualRounds: r});
@@ -74,8 +75,18 @@ async function duToggleTrainForDate(trainId,date){
       return ex?.format==='time'&&Number.isFinite(time)&&time>0&&Number.isInteger(sets)&&sets>0
         ? sum+time*sets*((e.twoSides??ex.twoSides)?2:1):sum;
     },0);
-    xp=duSecondsXp(allocatedSeconds);
-    if(!await setTrainDone(date,tr.id,true,xp,JSON.parse(JSON.stringify(actualExs)),undefined,undefined,undefined,roundsInfo,{trackRecords:true,allocatedSeconds}))return;
+    let elapsedSeconds;
+    if(actualExs.some(e=>e.type==='rounds'&&e.actualRounds>0)){
+      const v=await askPrompt('Фактическая длительность всей тренировки, минут (например, 20). Оставь пустым, если время неизвестно.', '');
+      if(v===null)return;
+      if(v.trim()){
+        const n=Number(v.replace(',','.'));
+        if(!Number.isFinite(n)||n<=0||n>1440){toast('Укажи длительность от 0 до 1440 минут');return;}
+        elapsedSeconds=Math.round(n*60);
+      }
+    }
+    xp=duSecondsXp(elapsedSeconds??allocatedSeconds);
+    if(!await setTrainDone(date,tr.id,true,xp,JSON.parse(JSON.stringify(actualExs)),elapsedSeconds,undefined,undefined,roundsInfo,{trackRecords:true,allocatedSeconds,manualDuration:elapsedSeconds!==undefined}))return;
   }
   renderTrainings(); renderWeek(); renderMonth(); renderStats();
   toast(wasDone ? (xpSaved?'Отметка снята':'Отметка снята, детализация XP не сохранилась') : 'Тренировка отмечена');
@@ -1294,12 +1305,12 @@ function fujiSummary(r){const groups=new Map();for(const x of r.sets||[]){const 
 
 async function fujiSaveResult(r){
   const old=liveRecords();
-  const saved=await duMutateCalendar(state=>({...state,fujiHistory:[r,...state.fujiHistory]}));
+  const saved=await duMutateCalendar(state=>state.fujiHistory.some(x=>JSON.stringify(x)===JSON.stringify(r))?state:{...state,fujiHistory:[r,...state.fujiHistory]});
   if(!saved.ok)return false;
   duAfterFujiSave(r,old);
   return true;
 }
-function fujiHistoryRender(){const el=document.getElementById('fujiHistory');if(!el)return;const h=store.get('fujiHistory',[]);el.innerHTML=h.slice(0,50).map((r,i)=>{const prev=h.slice(i+1).find(x=>x.id===r.id&&x.mode===r.mode&&x.target===r.target&&x.count===r.count);return '<details class="exercise-item"><summary><b>'+escapeHtml(r.name)+'</b> · '+formatWorkoutTime(r.elapsedSeconds ?? r.seconds)+' · '+new Date(r.date).toLocaleDateString('ru')+'</summary>'+fujiSummary(r)+(prev && r.mode!=='normal'?'<p>Прошлый результат: '+formatWorkoutTime(prev.seconds)+'</p>':'')+'</details>';}).join('')||'<p class="note">Здесь появятся результаты тренировок.</p>';}
+function fujiHistoryRender(){const el=document.getElementById('fujiHistory');if(!el)return;const h=duUniqueWorkoutHistory();el.innerHTML=h.slice(0,50).map((r,i)=>{const prev=h.slice(i+1).find(x=>x.id===r.id&&x.mode===r.mode&&x.target===r.target&&x.count===r.count);return '<details class="exercise-item"><summary><b>'+escapeHtml(r.name)+'</b> · '+formatWorkoutTime(r.elapsedSeconds ?? r.seconds)+' · '+new Date(r.date).toLocaleDateString('ru')+'</summary>'+fujiSummary(r)+(prev && r.mode!=='normal'?'<p>Прошлый результат: '+formatWorkoutTime(prev.seconds)+'</p>':'')+'</details>';}).join('')||'<p class="note">Здесь появятся результаты тренировок.</p>';}
 
 
 const cindyPack=[[],{"id":"fuji_cindy","name":"Синди · AMRAP 20 минут","roundMode":true,"roundTime":20,"customRestMode":false,"exercises":[{"exId":"cindy_0","sets":1,"reps":5,"time":0,"rest":0,"weight":0,"note":"Исходное положение: вис на турнике прямым хватом чуть шире плеч, локти полностью выпрямлены. Напряги корпус. Подтянись без маха ногами, пока подбородок не окажется выше перекладины. Подконтрольно вернись в полный вис. Повтор засчитывается при полной амплитуде. Выдох при подъёме. Не вытягивай шею и не раскачивайся."},{"exId":"cindy_1","sets":1,"reps":10,"time":0,"rest":0,"weight":0,"note":"Исходное положение: упор лёжа, ладони чуть шире плеч, ноги и корпус образуют прямую линию. Согни локти, направляя их назад и в стороны примерно на 30–45°, опусти грудь до касания пола. Выжми себя до полного разгибания локтей, сохраняя прямой корпус. Взгляд в пол, шея нейтральна. Не провисай в пояснице. Выдох при подъёме."},{"exId":"cindy_2","sets":1,"reps":15,"time":0,"rest":0,"weight":0,"note":"Исходное положение: стопы примерно на ширине плеч, носки слегка наружу. Согни тазобедренные и коленные суставы, сохраняя опору на всю стопу. Опусти таз до положения, когда складка бедра ниже верхней точки колена, если подвижность позволяет без боли. Встань до полного разгибания таза и коленей. Колени следуют за носками, пятки не отрываются. Выдох при подъёме."}],"desc":"AMRAP 20 минут: 5 строгих подтягиваний, 10 отжиманий, 15 приседаний. Отдых по необходимости, таймер не останавливается. Результат — полные круги и дополнительные повторения."}];
@@ -1360,10 +1371,7 @@ fujiLaunch = function(mode){
   }
   const modal=document.getElementById('m-fuji-detail');
   const limit=(plan.roundTime || 20)*60;
-  if(modal.dataset.quickStart!==plan.id){
-    closeModal('m-fuji-detail');
-    return startAmrap(plan,limit);
-  }
+  // A base-library launch and home quick start are both real calendar sessions.
   if(duQuickPlanDraft||amrapRun||execState||fujiRun||duPendingSave||window.duCatalogRunner?.isActive())return;
   const stamp=Date.now(), date=new Date(stamp), day=isoDate(date);
   const time=String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
@@ -1498,7 +1506,7 @@ function finishAmrap(at = Date.now()){
     id:r.id, name:r.name, mode:'amrap', target:r.limit, count:r.reps, reps:r.reps,
     rounds:r.rounds, elapsedSeconds, seconds:Math.max(0, Math.min(r.limit, Math.round(((r.pausedAt ?? at) - r.start) / 1000))),
     laps:r.laps, date:new Date(at).toISOString(),
-    exerciseStats:r.names.map((name,i) => ({name,reps:r.byExercise[i]}))
+    exerciseStats:r.names.map((name,i) => ({exId:r.exercises[i].exId,name,reps:r.byExercise[i]}))
   };
   if(r.calendarEntry){result.calendarId=r.calendarEntry.id;result.calendarDate=r.calendarEntry.date;}
   if(r.sound && r.ready) fujiCue('finish');
@@ -1935,7 +1943,12 @@ function duDailyExerciseRows(key){
     if(!item)return;
     if(item.type==='rounds'){
       const count=Number(rounds||item.actualRounds)||0;
-      for(const block of item.blockEx||[])addItem(block,source,count);
+      if(count>0)for(const block of item.blockEx||[]){
+        const row=duRoundRepRows([{...item,actualRounds:count,blockEx:[block]}])[0];
+        const ex=exercises.find(x=>x.id===block.exId);
+        if(row)add(row.name,count+' круг. · '+row.values.reduce((a,b)=>a+b,0)+' повт.',source,block.exId);
+        else addItem(block,source,count);
+      }
       return;
     }
     const ex=exercises.find(x=>x.id===item.exId),name=ex?.name||item.exName||item.name||'Упражнение';
@@ -1953,7 +1966,7 @@ function duDailyExerciseRows(key){
     if(actual.length)actual.forEach((item,index)=>addItem(item,'План · '+plan.name,completion.rounds?.[index]));
     else add(plan.name,'Выполнено','План');
   }
-  const history=store.get('fujiHistory',[]);
+  const history=duUniqueWorkoutHistory();
   for(const result of Array.isArray(history)?history:[]){
     const day=result?.calendarDate||(result?.date&&!Number.isNaN(Date.parse(result.date))?isoDate(new Date(result.date)):'');
     if(day!==key||result.calendarId)continue;
@@ -2591,8 +2604,15 @@ function duDailySeconds(t){
  if(!t?.done || t.unit!=='seconds')return 0;
  return Math.max(0,Number(t.elapsedSeconds ?? (Number(t.target)*(t.twoSides?2:1)))||0);
 }
+function duUniqueWorkoutHistory(){
+ const raw=store.get('fujiHistory',[]),seen=new Set();
+ return (Array.isArray(raw)?raw:[]).filter(r=>{
+   if(!r)return false;
+   const key=JSON.stringify(r);if(seen.has(key))return false;seen.add(key);return true;
+ });
+}
 function duWorkoutDay(key){
- const raw=store.get('fujiHistory',[]),history=Array.isArray(raw)?raw:[];
+ const history=duUniqueWorkoutHistory();
  const rows=history.filter(r=>r&&(r.calendarDate||(r.date&&!Number.isNaN(Date.parse(r.date))?isoDate(new Date(r.date)):''))===key);
  const duration=r=>{const v=Number(r.elapsedSeconds??r.seconds);return Number.isFinite(v)&&v>0?v:0;};
  const entries=rows.map(r=>({seconds:duration(r),factor:1}));
@@ -2651,7 +2671,7 @@ function liveSaveGoal(){const el=document.getElementById('liveMinutes');if(!el.r
 function liveRing(label,value,goal,display,goalText,color,action){const p=goal?Math.min(1,Math.max(0,value/goal)):0;return `<button class="live-ring" onclick="${action}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="50" cy="50" r="40" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${p*251.327} 251.327" transform="rotate(-90 50 50)"/><text x="50" y="55" text-anchor="middle" fill="var(--txt)" font-size="17" font-weight="700">${goal?Math.round(p*100)+'%':'—'}</text></svg><b>${display}</b><small>${label} · ${goalText}</small></button>`;}
 function liveStart(id){selectDate(new Date());startCalendarTraining(id);}
 function liveCindy(){const c=complexes.find(x=>x.id==='fuji_cindy');if(c){fujiDetail(c.id);document.getElementById('m-fuji-detail').dataset.quickStart=c.id;}else navTo('v-comps');}
-function liveRecords(){const h=store.get('fujiHistory',[]).filter(r=>r&&r.id==='fuji_cindy'&&r.mode==='amrap'&&r.target===1200&&r.seconds>=1200&&Number.isFinite(r.reps));return h;}
+function liveRecords(){const h=duUniqueWorkoutHistory().filter(r=>r&&r.id==='fuji_cindy'&&r.mode==='amrap'&&r.target===1200&&r.seconds>=1200&&Number.isFinite(r.reps));return h;}
 let duHomeMascotSrc='assets/home_mascots/mascot-01.webp';
 function duChooseHomeMascot(){const n=1+Math.floor(Math.random()*25);duHomeMascotSrc='assets/home_mascots/mascot-'+String(n).padStart(2,'0')+'.webp';}
 function renderHome(){duReconcileXp();const date=new Date(),key=isoDate(date),rows=getTrainsForDate(date).filter(t=>!t.dailyTaskId),done=rows.filter(t=>isTrainDone(date,t)).length,x=duWorkoutDay(key),h=duData(),d=h.days[key]||{},info=computeLevel(totalXp),goal=liveMinutes();const set=(id,v)=>{document.getElementById(id).textContent=v;};set('homeDate',date.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));set('homeTrainCount',done+'/'+rows.length);set('liveLevel','УРОВЕНЬ '+info.level+' · '+rankForLevel(info.level).name);set('liveXp','До следующего уровня: '+Math.ceil(info.need-info.current)+' XP');document.getElementById('liveXpBar').style.width=Math.min(100,info.current/info.need*100)+'%';document.getElementById('homeHero').src=duHomeMascotSrc;duRenderHomeAgenda(document.getElementById('homeTrainSummary'),date,rows);document.getElementById('homeWorkoutTime').innerHTML='<span>Всего сегодня</span><b>'+formatWorkoutTime(x.seconds)+'</b>';document.getElementById('liveRings').innerHTML=liveRing('Шаги',d.steps||0,d.stepGoal||h.stepsGoal,(d.steps||0).toLocaleString('ru-RU'),String(d.stepGoal||h.stepsGoal),'var(--acc)','duOpen()')+liveRing('Сон',d.sleep||0,d.sleepGoal||h.sleepGoal,(d.sleep||0)+' ч',(d.sleepGoal||h.sleepGoal)+' ч','#60a5fa','duOpen()')+liveRing('Тренировки',x.seconds/60,goal,Math.floor(x.seconds/60)+' мин',goal?goal+' мин':'без цели','#fb923c',"selectDate(new Date());navTo('v-main')");set('liveSource',d.source==='demo'?'ДЕМО · шаги и сон вымышленные':'Шаги и сон · ручной ввод');const tasks=dailyState.days[key]?.tasks||[],td=tasks.filter(t=>t.done).length;const count=rows.length+tasks.length+2,completed=done+td+(d.source!=='demo'&&d.steps>=(d.stepGoal||h.stepsGoal)?1:0)+(d.source!=='demo'&&d.sleep>=(d.sleepGoal||h.sleepGoal)?1:0);document.getElementById('liveDayProgress').innerHTML='<div class="live-day">Задачи дня · '+completed+'/'+count+'</div><div class="live-track"><i style="width:'+completed/count*100+'%"></i></div>';const next=rows.filter(t=>!isTrainDone(date,t)).sort((a,b)=>String(getEffectiveTrain(a,date).time||'').localeCompare(String(getEffectiveTrain(b,date).time||'')))[0];set('liveMotivation',completed===count?'Все задачи дня выполнены!':next?'Время стать сильнее':'Лучше, чем вчера');const c=complexes.find(x=>x.id==='fuji_cindy');document.getElementById('liveQuick').innerHTML='<div class="card-title-left">Быстрый старт</div><div class="live-quick-row">'+(c?fujiPic(exercises.find(e=>e.id===c.exercises[0]?.exId)):'')+'<div><b>Синди</b><p class="note">20 мин · 5/10/15</p></div></div><button class="btn btn-primary btn-full" aria-label="Открыть комплекс Синди" onclick="liveCindy()">Открыть</button>';const rec=liveRecords(),best=rec.length?Math.max(...rec.map(r=>r.reps)):0;document.getElementById('liveRecord').innerHTML='<div class="card-title-left">Личный рекорд · Синди</div>'+(rec.length?'<div class="live-record">'+Math.floor(best/30)+' круг. + '+best%30+' повт.</div><small>Лучший полный 20-минутный AMRAP</small>':'<p class="note">Заверши первый 20-минутный комплекс, чтобы установить рекорд.</p>');}
@@ -2696,9 +2716,11 @@ async function duSavePending(){
  if(!save||duPendingSaveBusy)return;
  duPendingSaveBusy=true;
  try{
-  if(await save()===false||duPendingSave!==save)return;
+  if(await save()===false){toast('Результат не сохранён. Не закрывай экран, попробуй снова.');return;}
+  if(duPendingSave!==save)return;
   duPendingSave=null;closeExecScreen();
- }finally{duPendingSaveBusy=false;}
+ }catch(error){console.error(error);toast('Не удалось завершить сохранение. Попробуй снова.');}
+ finally{duPendingSaveBusy=false;}
 }
 function cancelWorkout(){
  if(duPendingSaveBusy||execState?.duSaving)return;
@@ -2721,15 +2743,15 @@ function du225Metric(r){if(r.mode==='amrap'||r.mode==='reps')return Number(r.rep
 function du225Comparable(a,b){return a.id===b.id&&a.mode===b.mode&&a.target===b.target&&a.mode!=='normal'&&(a.mode!=='amrap'||(a.seconds>=a.target&&b.seconds>=b.target));}
 function du225Compare(r,history){const v=du225Metric(r);if(v===null)return '';const old=history.filter(x=>du225Comparable(r,x));if(!old.length)return '<p class="note">Нет сопоставимых предыдущих результатов.</p>';const prev=du225Metric(old[0]),best=Math.max(...old.map(du225Metric)),d=v-prev,unit=r.mode==='rounds'?' круг.':' повт.';return '<div class="du225-compare"><b>'+(v>best?'🏆 Новый личный рекорд':'Сравнение с прошлым результатом')+'</b><p>'+ (d>0?'+':'')+d+unit+' · прежний максимум '+best+unit+'</p></div>';}
 const du225SummaryOld=fujiSummary;
-fujiSummary=function(r){const h=store.get('fujiHistory',[]).filter(x=>new Date(x.date)<new Date(r.date));return '<div class="du225-result"><small>РЕЗУЛЬТАТ ТРЕНИРОВКИ</small><strong>'+formatWorkoutTime(r.elapsedSeconds??r.seconds)+'</strong><span>Общее время</span></div>'+du225Compare(r,h)+du225SummaryOld(r);};
+fujiSummary=function(r){const h=duUniqueWorkoutHistory().filter(x=>new Date(x.date)<new Date(r.date));return '<div class="du225-result"><small>РЕЗУЛЬТАТ ТРЕНИРОВКИ</small><strong>'+formatWorkoutTime(r.elapsedSeconds??r.seconds)+'</strong><span>Общее время</span></div>'+du225Compare(r,h)+du225SummaryOld(r);};
 let du225Period=7;
-function du225Dashboard(){const el=document.getElementById('du225Dashboard');if(!el)return;const now=new Date(), days=[];for(let i=du225Period-1;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);days.push({key:isoDate(d),seconds:0,count:0});}const h=store.get('fujiHistory',[]);for(const r of h){const d=days.find(x=>x.key===(r.calendarDate||isoDate(new Date(r.date))));if(d){d.seconds+=Math.max(0,Number(r.elapsedSeconds??r.seconds)||0);d.count++;}}const bins=du225Period===365?Array.from({length:13},(_,i)=>days.slice(i*28,i===12?365:(i+1)*28).reduce((a,d)=>({seconds:a.seconds+d.seconds,count:a.count+d.count,key:d.key}),{seconds:0,count:0,key:''})):days;const max=Math.max(1,...bins.map(x=>x.seconds));const total=days.reduce((a,x)=>a+x.seconds,0),count=days.reduce((a,x)=>a+x.count,0);el.innerHTML='<div class="du225-tabs">'+[7,30,365].map(n=>'<button class="btn '+(n===du225Period?'btn-primary':'')+'" onclick="du225Period='+n+';du225Dashboard()">'+({7:'Неделя',30:'Месяц',365:'Год'}[n])+'</button>').join('')+'</div><div class="du225-kpis"><div><b>'+formatWorkoutTime(total)+'</b><small>Время тренировок</small></div><div><b>'+count+'</b><small>Сохранено занятий</small></div></div><div class="du225-bars" role="img" aria-label="Время тренировок по периодам">'+bins.map(x=>'<span title="'+x.key+' · '+formatWorkoutTime(x.seconds)+'" style="height:'+Math.max(3,100*x.seconds/max)+'%"></span>').join('')+'</div><p class="note">'+days[0].key+' — '+days[days.length-1].key+' · '+(du225Period===365?'Группы по 28 дней':'По дням')+'. Только сохранённые результаты.</p>';}
+function du225Dashboard(){const el=document.getElementById('du225Dashboard');if(!el)return;const now=new Date(), days=[];for(let i=du225Period-1;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);days.push({key:isoDate(d),seconds:0,count:0});}const h=duUniqueWorkoutHistory();for(const r of h){const d=days.find(x=>x.key===(r.calendarDate||isoDate(new Date(r.date))));if(d){d.seconds+=Math.max(0,Number(r.elapsedSeconds??r.seconds)||0);d.count++;}}const bins=du225Period===365?Array.from({length:13},(_,i)=>days.slice(i*28,i===12?365:(i+1)*28).reduce((a,d)=>({seconds:a.seconds+d.seconds,count:a.count+d.count,key:d.key}),{seconds:0,count:0,key:''})):days;const max=Math.max(1,...bins.map(x=>x.seconds));const total=days.reduce((a,x)=>a+x.seconds,0),count=days.reduce((a,x)=>a+x.count,0);el.innerHTML='<div class="du225-tabs">'+[7,30,365].map(n=>'<button class="btn '+(n===du225Period?'btn-primary':'')+'" onclick="du225Period='+n+';du225Dashboard()">'+({7:'Неделя',30:'Месяц',365:'Год'}[n])+'</button>').join('')+'</div><div class="du225-kpis"><div><b>'+formatWorkoutTime(total)+'</b><small>Время тренировок</small></div><div><b>'+count+'</b><small>Сохранено занятий</small></div></div><div class="du225-bars" role="img" aria-label="Время тренировок по периодам">'+bins.map(x=>'<span title="'+x.key+' · '+formatWorkoutTime(x.seconds)+'" style="height:'+Math.max(3,100*x.seconds/max)+'%"></span>').join('')+'</div><p class="note">'+days[0].key+' — '+days[days.length-1].key+' · '+(du225Period===365?'Группы по 28 дней':'По дням')+'. Только сохранённые результаты.</p>';}
 const du225StatsOld=renderStats;renderStats=function(){du225StatsOld();du225Dashboard();};
 
 
 /* v22.8 — achievements, derived from saved records, no extra XP */
 function dv228Awards(){
- const history=store.get('fujiHistory',[]).filter(r=>r&&Number(r.elapsedSeconds??r.seconds)>0&&Number.isFinite(Date.parse(r.date)));
+ const history=duUniqueWorkoutHistory().filter(r=>r&&Number(r.elapsedSeconds??r.seconds)>0&&Number.isFinite(Date.parse(r.date)));
  const days=new Set(history.map(r=>r.calendarDate||isoDate(new Date(r.date))));
  for(const [key,rows] of Object.entries(completions))if(Object.values(rows||{}).some(r=>r?.done&&Number(r.elapsedSeconds)>0))days.add(key);
  const counts=[...days].map(k=>duWorkoutDay(k));
@@ -2745,14 +2767,14 @@ function dv228Icon(k){const paths={flag:'M5 21V4l7 2 7-2v12l-7 2-7-2',bolt:'M13 
 function dv228Render(){const rows=dv228Awards(),n=rows.filter(r=>r[3]>=r[4]).length;const el=document.getElementById('dv228Awards');if(el)el.innerHTML='<div class="card-title-left">Достижения · '+n+'/'+rows.length+'</div><p class="note">Награды за сохранённые результаты. Без дополнительного XP.</p><div class="dv228-grid">'+rows.map(([icon,name,desc,v,goal])=>'<div class="dv228-item '+(v>=goal?'earned':'')+'"><div class="dv228-icon">'+dv228Icon(icon)+'</div><b>'+name+'</b><small>'+desc+'</small><div class="dv228-meter"><i style="width:'+Math.min(100,v/goal*100)+'%"></i></div><small>'+(v>=goal?'Получено · ':'')+Math.min(v,goal)+' / '+goal+'</small></div>').join('')+'</div>';const home=document.getElementById('dv228Home');if(home)home.textContent='Достижения · '+n+' из '+rows.length;}
 const dv228OldStats=renderStats;renderStats=function(){dv228OldStats();dv228Render();};
 const dv228OldHome=renderHome;renderHome=function(){dv228OldHome();dv228Render();};
-const dv228OldSave=fujiSaveResult;fujiSaveResult=function(r){dv228OldSave(r);dv228Render();};
+const dv228OldSave=fujiSaveResult;fujiSaveResult=async function(r){const ok=await dv228OldSave(r);if(ok)dv228Render();return ok;};
 const dv228OldCharacter=renderCharacter;renderCharacter=function(){dv228OldCharacter();const hint=document.querySelector('#charContainer .rpg-hint');if(hint)hint.textContent='Игровая модель · не оценка реального телосложения';};
 
 
 /* v22.9: saved exercise history, one source per linked session */
 function du229Rows(id){
  const ex=exercises.find(e=>e.id===id);if(!ex)return [];
- const out=[], linked=new Set(),hist=store.get('fujiHistory',[]);
+ const out=[], linked=new Set(),hist=duUniqueWorkoutHistory();
  for(const r of hist){if(!r||!Number.isFinite(Date.parse(r.date)))continue;
   const date=r.calendarDate||isoDate(new Date(r.date));
   const items=Array.isArray(r.exerciseStats)?r.exerciseStats:(Array.isArray(r.sets)?r.sets:[]);
@@ -2765,8 +2787,10 @@ function du229Rows(id){
  }
  for(const [date,day] of Object.entries(completions))for(const [tid,c] of Object.entries(day||{})){
   if(!c?.done||linked.has(date+'|'+tid))continue;
-  const items=(c.exercises||[]).filter(x=>x.exId===id);if(!items.length)continue;
-  let reps=0,has=false;for(const x of items){const a=x.repsPerSet;if(Array.isArray(a)&&a.length&&a.every(v=>Number.isFinite(Number(v)))){reps+=a.reduce((n,v)=>n+Number(v),0)*(ex.twoSides?2:1);has=true;}else if(Number(x.reps)>0&&Number(x.sets)>0){reps+=Number(x.reps)*Number(x.sets)*(ex.twoSides?2:1);has=true;}}
+  const all=c.exercises||[];
+  const roundValues=duRoundRepRows(all).filter(x=>x.exId===id).flatMap(x=>x.values);
+  const items=all.filter(x=>x.exId===id);if(!items.length&&!roundValues.length)continue;
+  let reps=roundValues.reduce((a,b)=>a+b,0),has=roundValues.length>0;for(const x of items){const a=x.repsPerSet;if(Array.isArray(a)&&a.length&&a.every(v=>Number.isFinite(Number(v)))){reps+=a.reduce((n,v)=>n+Number(v),0)*(ex.twoSides?2:1);has=true;}else if(Number(x.reps)>0&&Number(x.sets)>0){reps+=Number(x.reps)*Number(x.sets)*(ex.twoSides?2:1);has=true;}}
   out.push({date,reps:has?reps:null,seconds:null,source:'Календарь'});
  }
  return out.sort((a,b)=>b.date.localeCompare(a.date));

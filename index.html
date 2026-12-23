@@ -1310,7 +1310,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <script>(function(){const byDay=['assets/splash-week/splash-sunday-rest.jpeg','assets/splash-week/splash-monday-pushups.jpeg','assets/splash-week/splash-tuesday-step-ups.jpeg','assets/splash-week/splash-wednesday-deadlift.jpeg','assets/splash-week/splash-thursday-dips.jpeg','assets/splash-week/splash-friday-plank.jpeg','assets/splash-week/splash-saturday-run.jpeg'];const labels=['Воскресенье — отдых','Понедельник — отжимания','Вторник — зашагивание на платформу','Среда — становая тяга с гирей','Четверг — отжимания на брусьях','Пятница — планка с касанием плеч','Суббота — бег в гору'];const day=new Date().getDay(),image=document.getElementById('weeklySplashImage'),scene=image?.closest('.fs-scene');if(!image)return;image.alt=labels[day];image.onerror=function(){this.onerror=null;this.src='assets/redline_splash_23922_qc.png';};image.src=byDay[day];if(scene)scene.style.setProperty('--du-splash-bg','url("'+byDay[day]+'")');})();</script>
       
     </div>
-    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.94"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.94</small></div>
+    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.95"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.95</small></div>
     <h1>Лучше, чем вчера.</h1>
     <p>Сила. Движение. Рост.</p>
     <div class="fs-track" aria-hidden="true"><i></i></div>
@@ -1318,14 +1318,14 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <button class="fs-skip" onclick="fujiCue('start')">🔊 Проверить звук</button>
       <button class="fs-skip" onclick="fujiDismissSplash()">Начать →</button>
     </div>
-    <div class="fs-ver">REDLINE EDITION / v23.9.94</div>
+    <div class="fs-ver">REDLINE EDITION / v23.9.95</div>
   </div>
 </div>
 <div class="app">
   <header class="header">
     <div class="logo-wrap"><img class="fuji-head" src="assets/du21_avatar_redline_qc.png" alt="ДаВинчи">
       <div class="logo"><img class="du-mark" src="assets/du_stopwatch_redline_header.jpg" alt="ДУ · секундомер" width="40" height="40" style="width:clamp(34px,9.6vw,40px)!important;height:clamp(34px,9.6vw,40px)!important;object-fit:contain;border-radius:8px;background:#090909"></div>
-      <div class="logo-ver" id="logoVersion">v23.9.94</div>
+      <div class="logo-ver" id="logoVersion">v23.9.95</div>
     </div>
     <div class="xp-mini" onclick="navTo('v-stat')">
       <div class="xp-mini-lvl" id="headLvl">1</div>
@@ -3032,6 +3032,7 @@ async function setTrainDone(date, trId, done, xpAwarded, exercisesSnapshot, elap
       exercises: exercisesSnapshot || null,
       ...(Number.isFinite(elapsedSeconds) ? {elapsedSeconds} : {}),
       ...(extras?.allocatedSeconds>0 ? {allocatedSeconds:extras.allocatedSeconds,xpDurationSource:'allocation'} : {}),
+      ...(extras?.manualDuration ? {xpDurationSource:'manual'} : {}),
       ...(Number.isFinite(actualStartedAt) ? {actualStartedAt:new Date(actualStartedAt).toISOString()} : {}),
       ...(Number.isFinite(actualEndedAt) ? {actualEndedAt:new Date(actualEndedAt).toISOString()} : {})
     };
@@ -3055,13 +3056,31 @@ async function setTrainDone(date, trId, done, xpAwarded, exercisesSnapshot, elap
   return write.ok && write.changed;
 }
 
+// Derive known repetitions from saved round snapshots, never from a changed live template.
+function duRoundRepRows(items){
+ const rows=[];
+ for(const item of items||[]){
+  const rounds=Number(item.actualRounds);
+  if(item.type!=='rounds'||!Number.isInteger(rounds)||rounds<=0||rounds>10000)continue;
+  for(const b of item.blockEx||[]){
+   const ex=exercises.find(e=>e.id===b.exId),reps=Number(b.reps),sets=Number(b.sets??1);
+   if(ex?.format==='time'||!Number.isInteger(reps)||reps<=0||!Number.isInteger(sets)||sets<=0||sets>1000)continue;
+   rows.push({exId:b.exId,name:ex?.name||b.exName||b.name||'Упражнение',values:[rounds*sets*reps*((b.twoSides??ex?.twoSides)?2:1)]});
+  }
+ }
+ return rows;
+}
 function du24Result(tr,c,date){
- const h=store.get('fujiHistory',[]), day=r=>r.calendarDate||(r.date&&!isNaN(Date.parse(r.date))?isoDate(new Date(r.date)):'');
+ const h=duUniqueWorkoutHistory(), day=r=>r.calendarDate||(r.date&&!isNaN(Date.parse(r.date))?isoDate(new Date(r.date)):'');
  const exact=h.filter(r=>day(r)===date&&r.calendarId===tr.id), legacy=h.filter(r=>day(r)===date&&!r.calendarId&&r.name===tr.name);
  const r=exact[0]||(legacy.length===1?legacy[0]:null), groups=new Map();
  const add=(key,name,n)=>{if(n==null||!Number.isFinite(Number(n)))return;const g=groups.get(key)||{exId:key,name,values:[]};g.values.push(Number(n));groups.set(key,g);};
  if(r?.sets?.length)for(const x of r.sets)add(x.exId||x.name,x.name,x.reps);
- else for(const x of c.exercises||[]){const name=exercises.find(e=>e.id===x.exId)?.name||x.exName||x.name||'Упражнение';for(const n of x.repsPerSet||[])add(x.exId||name,name,n==null?null:Number(n)*(x.twoSides?2:1));}
+ else if(r?.exerciseStats?.length)for(const x of r.exerciseStats){const match=exercises.filter(e=>e.name===x.name);if(!x.unknown)add(x.exId||(match.length===1?match[0].id:x.name),x.name,x.reps);}
+ else {
+ for(const row of duRoundRepRows(c.exercises))for(const n of row.values)add(row.exId||row.name,row.name,n);
+ for(const x of c.exercises||[]){const name=exercises.find(e=>e.id===x.exId)?.name||x.exName||x.name||'Упражнение';for(const n of x.repsPerSet||[])add(x.exId||name,name,n==null?null:Number(n)*(x.twoSides?2:1));}
+ }
  const rows=[...groups.values()];const total=rows.length?rows.reduce((n,g)=>n+g.values.reduce((a,b)=>a+b,0),0):null;
  return {rows,total:total??(r?.reps!=null&&Number.isFinite(Number(r.reps))?Number(r.reps):null),r};
 }
@@ -3117,7 +3136,7 @@ function renderTrainings(){
     const done = !!completion?.done;
     const du24Data=done?du24Result(tr,completion,isoDate(selectedDate)):null;
     const du24Total=du24Data?.total??null;
-    const du24Rounds=Math.max(Number(du24Data?.r?.rounds)||0,(completion?.exercises||[]).reduce((sum,item)=>sum+(Number(item?.actualRounds)||0),0));
+    const du24Rounds=Math.max(Number(du24Data?.r?.rounds)||0,Object.values(completion?.rounds||{}).reduce((sum,n)=>sum+(Number(n)||0),0),(completion?.exercises||[]).reduce((sum,item)=>sum+(Number(item?.actualRounds)||0),0));
     const recordedTime = done && Number.isFinite(completion.elapsedSeconds) && completion.elapsedSeconds>0
       ? formatWorkoutTime(completion.elapsedSeconds) : '';
     const xp = calcTrainXp(tr, eff);
@@ -4756,7 +4775,7 @@ function renderSkillXp(){
 <script src="assets/du-home-agenda.js?v=23.9.87"></script>
 <script src="assets/du-personal-tasks-storage.js?v=23.9.85"></script>
 <script src="assets/du-voice-clips.js?v=23.9.85"></script>
-<script src="assets/script-0bec12f0115c5ec9.js?v=23.9.85"></script>
+<script src="assets/script-0bec12f0115c5ec9.js?v=23.9.95"></script>
 <script>
 (function(){
  const icon=(path)=>'<svg class="dv-icon" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
@@ -5139,6 +5158,47 @@ function renderDU2384Atlas(e){
   toast(trimmed?'Время тренировки сохранено':'Ручное время удалено');
  }
  window.duEditManualDuration=editDuration;
+ // Offer an explicit repair only for one unambiguous, previously saved AMRAP result.
+ function recoverCandidate(c,day,history){
+  if(!c?.done||c.actualStartedAt||c.exercises?.length!==1)return null;
+  const block=c.exercises[0];
+  if(block.type!=='rounds'||!Number.isInteger(block.actualRounds)||block.actualRounds<=0)return null;
+  const expected=duRoundRepRows([block]);
+  if(!expected.length||expected.length!==block.blockEx?.length)return null;
+  const unique=new Map();
+  for(const r of history||[]){
+   if(!r||r.calendarId||r.mode!=='amrap'||!r.date||!Number.isFinite(Date.parse(r.date))||isoDate(new Date(r.date))!==day||r.rounds!==block.actualRounds||!Array.isArray(r.exerciseStats))continue;
+   const seconds=Number(r.elapsedSeconds??r.seconds);
+   if(!Number.isFinite(seconds)||seconds<=0||r.exerciseStats.length!==expected.length)continue;
+   const matched=expected.every(e=>r.exerciseStats.some(x=>(x.exId?x.exId===e.exId:x.name===e.name)&&Number.isInteger(x.reps)&&x.reps>=e.values[0]));
+   if(matched)unique.set(JSON.stringify(r),r);
+  }
+  return unique.size===1?[...unique.values()][0]:null;
+ }
+ async function recoverRounds(id,day){
+  if(!await duRefreshCalendarHistory())return;
+  const before=completions[day]?.[id],r=recoverCandidate(before,day,store.get('fujiHistory',[]));
+  if(!r){toast('Однозначный исходный результат не найден. Запись оставлена без изменений.');return;}
+  const elapsed=Number(r.elapsedSeconds??r.seconds),actual=expectedRecoveryStats(before,r);
+  if(!confirm('Это та же тренировка? '+r.name+' · '+r.rounds+' круг. · '+r.reps+' повт. · '+formatWorkoutTime(elapsed)+'.\nПривязать сохранённый результат к ручной записи? Другие тренировки не изменятся.'))return;
+  const raw=JSON.stringify(r),snapshot=JSON.stringify(before);
+  const write=await duMutateCalendar(state=>{
+   const c=state.completions[day]?.[id];
+   if(JSON.stringify(c)!==snapshot||JSON.stringify(recoverCandidate(c,day,state.fujiHistory))!==raw)return state;
+   const entry={...c,exercises:actual,elapsedSeconds:elapsed,xpAwarded:duSecondsXp(elapsed),xpDurationSource:'manual',actualEndedAt:r.date};
+   return {...state,completions:{...state.completions,[day]:{...state.completions[day],[id]:entry}},fujiHistory:state.fujiHistory.map(x=>JSON.stringify(x)===raw?{...x,calendarId:id,calendarDate:day}:x)};
+  });
+  if(!write.ok||!write.changed){toast('Запись не изменена. Попробуй снова.');return;}
+  renderTrainings();renderStats();updateXpUI();duRenderWorkoutDay();toast('Результат восстановлен');
+ }
+ function expectedRecoveryStats(c,r){
+  const block=c.exercises[0];
+  return block.blockEx.map(b=>{
+   const ex=exercises.find(e=>e.id===b.exId),name=ex?.name||b.exName||b.name;
+   const row=r.exerciseStats.find(x=>x.exId?x.exId===b.exId:x.name===name);
+   return {...b,sets:1,reps:row.reps,twoSides:false};
+  });
+ }
  const previous=renderTrainings;
  renderTrainings=function(){
   previous.apply(this,arguments);
@@ -5154,6 +5214,13 @@ function renderDU2384Atlas(e){
    const button=document.createElement('button');button.type='button';button.className='btn btn-sm';button.textContent='✎ Изменить время';
    button.addEventListener('click',e=>{e.stopPropagation();editDuration(tr.id)});
    line.append(label,button);body.prepend(line);
+   const day=isoDate(selectedDate),candidate=recoverCandidate(c,day,store.get('fujiHistory',[]));
+   if(candidate){
+    const recovery=document.createElement('button');recovery.type='button';recovery.className='btn btn-sm btn-full';
+    recovery.textContent='Восстановить результат из истории';
+    recovery.addEventListener('click',e=>{e.stopPropagation();recoverRounds(tr.id,day);});
+    body.prepend(recovery);
+   }
   });
  };
  // No changes to the original timer or training-completion flow.
@@ -5498,7 +5565,7 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
 }
 @media(max-width:380px){nav.nav-bottom .du-brand-nav{flex-basis:24px!important;width:24px!important;height:24px!important}}
 </style>
-<script id="du-v23942-version-label">(()=>{const v='v23.9.94',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.94');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
+<script id="du-v23942-version-label">(()=>{const v='v23.9.95',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.95');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
 
 
 <style id="du-v23940-front-lever">
@@ -6042,8 +6109,8 @@ openFujiFrame=function(btn){
 </script>
 <link rel="stylesheet" href="assets/du-skill-library.css?v=23.9.90">
 <script src="assets/du-skill-library.js?v=23.9.90"></script>
-<link rel="stylesheet" href="assets/du-slate-home.css?v=23.9.94">
-<script src="assets/du-slate-home.js?v=23.9.94"></script>
+<link rel="stylesheet" href="assets/du-slate-home.css?v=23.9.95">
+<script src="assets/du-slate-home.js?v=23.9.95"></script>
 <link rel="stylesheet" href="assets/du-minimal91.css?v=23.9.93">
 <link rel="stylesheet" href="assets/du-minimal91-refine.css?v=23.9.93">
 <link rel="stylesheet" href="assets/du-poster-frames.css?v=23.9.93">
