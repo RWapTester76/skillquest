@@ -135,7 +135,7 @@
     function snapshot() {
       const at=finishedAt??vclock();
       const edge=phase==='prep' ? nextAt : Math.min(nextAt??Infinity,endLimit()||Infinity,mode==='emom'?emomEnd():Infinity);
-      return {phase,phaseSerial,round:round+1,index:stepIndex,item:current(),rounds:full,goal,missed,paused:frozen!==null,betweenRounds:phase==='rest'&&segment==='main'&&stepIndex===0,
+      return {segment,sequence:row(),phase,phaseSerial,round:round+1,index:stepIndex,item:current(),rounds:full,goal,missed,paused:frozen!==null,betweenRounds:phase==='rest'&&segment==='main'&&stepIndex===0,
         elapsed:Math.max(0,Math.floor((at-activeAt)/1000)),left:Number.isFinite(edge)?Math.max(0,(edge-at)/1000):null,
         totalLeft:limit?Math.max(0,(activeAt+limit-Math.max(activeAt,at))/1000):null};
     }
@@ -258,9 +258,16 @@
       qualityLabel.hidden=!summary;
       stepOK.hidden=!!options.micro||z.phase!=='work';stepOK.disabled=z.paused;
       const roundPrep=z.betweenRounds&&z.left!==null&&z.left<=3;
-      const sig=[z.phase,z.round,z.index,roundPrep].join(':');
+      const sig=[z.segment,z.phase,z.round,z.index,roundPrep].join(':');
       if(sig!==previous){
         previous=sig;
+        if(!options.micro&&window.duMovementOrder){
+          shell.querySelector('.du45-sequence')?.remove();
+          if(!summary){
+            const steps=z.sequence;
+            controls.before(window.duMovementOrder(engine,steps,z.phase==='emomRest'?-1:z.index));
+          }
+        }
         phaseLine.textContent=roundPrep?'Подготовка':{prep:'Подготовка',rest:'Отдых',emomRest:'До следующей минуты',work:'Задание',summary:'Итоги'}[z.phase];
         stepTitle.textContent=summary?(options.micro?'Итог микрошага':'Тренировка завершена'):(z.phase==='prep'||roundPrep)?'Приготовься':z.phase==='work'?(it?.name||'Упражнение'):'Восстанови дыхание';
         dose.textContent=summary ? (options.micro?fmt(z.elapsed):(engine.result().reps+' повт.'+(engine.result().meters?' · '+engine.result().meters.toLocaleString('ru',{maximumFractionDigits:2})+' м':''))):
