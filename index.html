@@ -1310,7 +1310,7 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <script>(function(){const byDay=['assets/splash-week/splash-sunday-rest.jpeg','assets/splash-week/splash-monday-pushups.jpeg','assets/splash-week/splash-tuesday-step-ups.jpeg','assets/splash-week/splash-wednesday-deadlift.jpeg','assets/splash-week/splash-thursday-dips.jpeg','assets/splash-week/splash-friday-plank.jpeg','assets/splash-week/splash-saturday-run.jpeg'];const labels=['Воскресенье — отдых','Понедельник — отжимания','Вторник — зашагивание на платформу','Среда — становая тяга с гирей','Четверг — отжимания на брусьях','Пятница — планка с касанием плеч','Суббота — бег в гору'];const day=new Date().getDay(),image=document.getElementById('weeklySplashImage'),scene=image?.closest('.fs-scene');if(!image)return;image.alt=labels[day];image.onerror=function(){this.onerror=null;this.src='assets/redline_splash_23922_qc.png';};image.src=byDay[day];if(scene)scene.style.setProperty('--du-splash-bg','url("'+byDay[day]+'")');})();</script>
       
     </div>
-    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.95"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.95</small></div>
+    <div class="fs-signature" aria-label="Делать упражнения Redline, версия 23.9.96"><b>ДЕЛАТЬ УПРАЖНЕНИЯ</b><span>REDLINE</span><small>v23.9.96</small></div>
     <h1>Лучше, чем вчера.</h1>
     <p>Сила. Движение. Рост.</p>
     <div class="fs-track" aria-hidden="true"><i></i></div>
@@ -1318,14 +1318,14 @@ setTimeout(function(){if(window.duBootReady)window.fujiDismissSplash();else wind
       <button class="fs-skip" onclick="fujiCue('start')">🔊 Проверить звук</button>
       <button class="fs-skip" onclick="fujiDismissSplash()">Начать →</button>
     </div>
-    <div class="fs-ver">REDLINE EDITION / v23.9.95</div>
+    <div class="fs-ver">REDLINE EDITION / v23.9.96</div>
   </div>
 </div>
 <div class="app">
   <header class="header">
     <div class="logo-wrap"><img class="fuji-head" src="assets/du21_avatar_redline_qc.png" alt="ДаВинчи">
       <div class="logo"><img class="du-mark" src="assets/du_stopwatch_redline_header.jpg" alt="ДУ · секундомер" width="40" height="40" style="width:clamp(34px,9.6vw,40px)!important;height:clamp(34px,9.6vw,40px)!important;object-fit:contain;border-radius:8px;background:#090909"></div>
-      <div class="logo-ver" id="logoVersion">v23.9.95</div>
+      <div class="logo-ver" id="logoVersion">v23.9.96</div>
     </div>
     <div class="xp-mini" onclick="navTo('v-stat')">
       <div class="xp-mini-lvl" id="headLvl">1</div>
@@ -4775,7 +4775,7 @@ function renderSkillXp(){
 <script src="assets/du-home-agenda.js?v=23.9.87"></script>
 <script src="assets/du-personal-tasks-storage.js?v=23.9.85"></script>
 <script src="assets/du-voice-clips.js?v=23.9.85"></script>
-<script src="assets/script-0bec12f0115c5ec9.js?v=23.9.95"></script>
+<script src="assets/script-0bec12f0115c5ec9.js?v=23.9.96"></script>
 <script>
 (function(){
  const icon=(path)=>'<svg class="dv-icon" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
@@ -5565,7 +5565,7 @@ body[data-mode="dark"] .nav-bottom .nav-btn.on{color:#fff!important;background:#
 }
 @media(max-width:380px){nav.nav-bottom .du-brand-nav{flex-basis:24px!important;width:24px!important;height:24px!important}}
 </style>
-<script id="du-v23942-version-label">(()=>{const v='v23.9.95',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.95');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
+<script id="du-v23942-version-label">(()=>{const v='v23.9.96',badge=document.getElementById('logoVersion'),splash=document.querySelector('.fs-ver'),sig=document.querySelector('.fs-signature');if(badge)badge.textContent=v;if(splash)splash.textContent='REDLINE EDITION / '+v;if(sig){sig.setAttribute('aria-label','Делать Упражнения Redline, версия 23.9.96');const small=sig.querySelector('small');if(small)small.textContent=v}})();</script>
 
 
 <style id="du-v23940-front-lever">
@@ -5786,13 +5786,13 @@ nav.nav-bottom .du-brand-nav{display:block!important;object-fit:contain!importan
 #execScreen .du45-settings{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0 10px}
 #execScreen .du45-settings label{display:grid;gap:4px;font-size:12px;color:var(--txt);min-width:0}
 #execScreen .du45-settings select{min-width:0;padding:7px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--txt)}
-#execScreen .du45-sequence{margin:8px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-#execScreen .du45-sequence summary{padding:8px 10px;font-size:13px;font-weight:850;cursor:pointer}
-#execScreen .du45-list{display:grid;gap:0;list-style:none;padding:0 8px 5px;margin:0}
-#execScreen .du45-move{display:grid;grid-template-columns:22px 32px minmax(0,1fr);align-items:center;gap:7px;padding:3px 1px;border-top:1px solid var(--line)}
-#execScreen .du45-move img,#execScreen .du45-thumb{width:32px;height:32px;object-fit:contain;background:#151519;border-radius:6px}
-#execScreen .du45-num{text-align:center;font-variant-numeric:tabular-nums;font-weight:850;color:var(--mut);font-size:11px}
-#execScreen .du45-name{font-size:12px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}
+:is(#execScreen,.ducr) .du45-sequence{margin:8px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+:is(#execScreen,.ducr) .du45-sequence summary{padding:8px 10px;font-size:13px;font-weight:850;cursor:pointer}
+:is(#execScreen,.ducr) .du45-list{display:grid;gap:0;list-style:none;padding:0 8px 5px;margin:0}
+:is(#execScreen,.ducr) .du45-move{display:grid;grid-template-columns:22px 32px minmax(0,1fr);align-items:center;gap:7px;padding:3px 1px;border-top:1px solid var(--line)}
+:is(#execScreen,.ducr) .du45-move img,:is(#execScreen,.ducr) .du45-thumb{width:32px;height:32px;object-fit:contain;background:#151519;border-radius:6px}
+:is(#execScreen,.ducr) .du45-num{text-align:center;font-variant-numeric:tabular-nums;font-weight:850;color:var(--mut);font-size:11px}
+:is(#execScreen,.ducr) .du45-name{font-size:12px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}
 #execScreen .du45-actions{display:grid;gap:6px;margin:auto;width:min(100%,570px)}
 #execScreen .du45-actions .btn{min-height:44px;white-space:normal;line-height:1.2}
 #execScreen .du45-wait{text-align:center;color:var(--mut);font-size:12px;margin:5px 0}
@@ -5857,7 +5857,7 @@ nav.nav-bottom .du-brand-nav{display:block!important;object-fit:contain!importan
   }
   function du45SaveCompleted(){const s=execState,c=s?.bronsonCircuit,item=s?.exercises?.[s.currentIndex];if(!s||!c||!item||!c.rounds||c.phase==='summary')return;c.phase='summary';clearInterval(c.int);c.int=null;s.currentRounds=c.rounds;s.roundTimer={int:null};recordRoundBlock(s,item);s.bronsonRounds=c.rounds;s.bronsonWorkSeconds=c.totalWorkSeconds;s.bronsonRestSeconds=c.restSeconds;s.bronsonTargetRounds=c.targetRounds;s.bronsonLaps=c.laps.slice();stepExecExercise(Date.now());}
   window.du45CompleteRound=function(){const s=execState,c=s?.bronsonCircuit;if(!s||!c||c.phase!=='work')return;const now=Date.now(),seconds=Math.max(1,Math.floor((now-c.workStartedAt)/1000));c.totalWorkSeconds+=seconds;c.laps.push(seconds);s.laps.push(seconds);c.rounds++;s.currentRounds=c.rounds;if(c.stopAfterCurrent||c.rounds>=c.targetRounds){du45SaveCompleted();return;}du45BeginCountdown('rest',c.restSeconds);};
-  window.du45FinishEarly=function(){const s=execState,c=s?.bronsonCircuit;if(!s||!c||!c.rounds)return;if(c.phase==='work'){if(!confirm('Сохранить после завершения текущего круга?'))return;c.stopAfterCurrent=true;c.targetRounds=c.rounds+1;renderExecScreen();return;}if(!confirm('Сохранить '+c.rounds+' завершённых '+(c.rounds===1?'круг':c.rounds<5?'круга':'кругов')+'?'))return;du45SaveCompleted();};
+  window.du45FinishEarly=function(){const s=execState,c=s?.bronsonCircuit;if(!s||!c||!c.rounds)return;if(c.phase==='work'){if(!confirm('Сохранить после завершения текущего круга?'))return;c.stopAfterCurrent=true;renderExecScreen();return;}if(!confirm('Сохранить '+c.rounds+' завершённых '+(c.rounds===1?'круг':c.rounds<5?'круга':'кругов')+'?'))return;du45SaveCompleted();};
   const oldFinishActive=finishActiveWorkout;finishActiveWorkout=function(){const c=execState?.bronsonCircuit;if(c){du45FinishEarly();return;}return oldFinishActive.apply(this,arguments);};
   const oldFinish=finishExecution;finishExecution=function(at){const s=execState;if(s?.bronsonCircuit){clearInterval(s.bronsonCircuit.int);s.bronsonCircuit.int=null;s.bronsonWakeLock?.release?.().catch(()=>{});s.bronsonWakeLock=null;}return oldFinish.apply(this,arguments);};
   const oldClose=closeExecScreen;closeExecScreen=function(){const before=execState,result=oldClose.apply(this,arguments);if(execState!==before&&before?.bronsonCircuit){clearInterval(before.bronsonCircuit.int);before.bronsonWakeLock?.release?.().catch(()=>{});}return result;};
@@ -5957,7 +5957,7 @@ window.duUpdateStorageHealth();
 </style>
 <link rel="stylesheet" href="assets/du-catalog.css?v=23.9.85">
 <script src="assets/du-catalog-data.js?v=23.9.85"></script>
-<script src="assets/du-catalog-runner.js?v=23.9.93"></script>
+<script src="assets/du-catalog-runner.js?v=23.9.96"></script>
 <link rel="stylesheet" href="assets/du-complex-visual.css?v=23.9.85">
 <script src="assets/du-complex-visual.js?v=23.9.89"></script>
 <script src="assets/du-catalog.js?v=23.9.89"></script>
@@ -6109,8 +6109,8 @@ openFujiFrame=function(btn){
 </script>
 <link rel="stylesheet" href="assets/du-skill-library.css?v=23.9.90">
 <script src="assets/du-skill-library.js?v=23.9.90"></script>
-<link rel="stylesheet" href="assets/du-slate-home.css?v=23.9.95">
-<script src="assets/du-slate-home.js?v=23.9.95"></script>
+<link rel="stylesheet" href="assets/du-slate-home.css?v=23.9.96">
+<script src="assets/du-slate-home.js?v=23.9.96"></script>
 <link rel="stylesheet" href="assets/du-minimal91.css?v=23.9.93">
 <link rel="stylesheet" href="assets/du-minimal91-refine.css?v=23.9.93">
 <link rel="stylesheet" href="assets/du-poster-frames.css?v=23.9.93">
@@ -6176,12 +6176,13 @@ openFujiFrame=function(btn){
  finishExecution=function(...args){
    const state=execState, already=state?.summary;
    const result=oldFinish.apply(this,args);
-   if(!already && state?.summary && !state.bronsonCircuit && byId('execFooter').querySelector('.exec-finish')) showReport(state);
+   if(!already && state?.summary && byId('execFooter').querySelector('.exec-finish')) showReport(state);
    return result;
  };
  function showReport(state){
    const log=state.setLog||[], groups=new Map();
-   if(!log.length)return;
+   const circuit=state.bronsonCircuit;
+   if(!log.length&&!circuit)return;
    let work=0;
    for(const set of log){
      const key=set.exId||set.name;
@@ -6193,14 +6194,15 @@ openFujiFrame=function(btn){
      work+=Number(set.seconds)||0;
    }
    const rows=[...groups.values()], total=state.elapsedSeconds;
+   if(circuit)work=circuit.totalWorkSeconds;
    const split=work>0 && work<=total;
    const xp=du20Xp(total,localScheduleDate(state.dateKey),state.trainId);
    const report=document.createElement('section');
    report.id='duReport';
    report.innerHTML=`
-    <div class="pair"><b>Итоги тренировки</b><small>Выполнено ${state.completed.length} из ${state.exercises.length}</small></div>
+    <div class="pair"><b>Итоги тренировки</b><small>${circuit?'Круги '+circuit.rounds+' из '+circuit.targetRounds:'Выполнено '+state.completed.length+' из '+state.exercises.length}</small></div>
     <div class="hero"><img src="assets/result_proud.png" alt=""><b></b><strong>${fmt(total)}</strong><small>Общее время</small></div>
-    ${split?`<div><div class="pair"><div><small>В работе</small><b class="num">${fmt(work)}</b></div><b>${Math.round(100*work/total)}%</b><div style="text-align:right"><small>Вне подходов</small><b class="num">${fmt(total-work)}</b></div></div><div class="bar"><div style="width:${100*work/total}%"></div></div></div>`:''}
+    ${split?`<div><div class="pair"><div><small>В работе</small><b class="num">${fmt(work)}</b></div><b>${Math.round(100*work/total)}%</b><div style="text-align:right"><small>${circuit?'Вне работы':'Вне подходов'}</small><b class="num">${fmt(total-work)}</b></div></div><div class="bar"><div style="width:${100*work/total}%"></div></div></div>`:''}
     <div class="detail" aria-live="polite"></div>
     <div class="pair"><small>После зачёта</small><span class="gain">+${xp.toLocaleString('ru-RU')} XP</span></div>`;
    report.querySelector('.hero b').textContent=state.trainName;
@@ -6219,7 +6221,12 @@ openFujiFrame=function(btn){
      detail.querySelector('span').textContent=stats.join(' · ');
      detail.querySelectorAll('button').forEach((btn,j)=>btn.onclick=()=>page((i+(j?1:-1)+rows.length)%rows.length));
    }
-   page(0);
+   if(circuit){
+     const laps=circuit.laps;
+     detail.innerHTML='<div class="pair"><b>Время по кругам</b><small></small></div><span></span>';
+     detail.querySelector('small').textContent='Лучший · '+fmt(Math.min(...laps));
+     detail.querySelector('span').textContent=laps.map((t,i)=>(i+1)+' · '+fmt(t)).join('　');
+   }else page(0);
    byId('execBody').replaceChildren(report);
    byId('execFooter').lastElementChild.textContent='Отменить без XP';
    byId('execScreen').scrollTop=byId('execBody').scrollTop=0;
@@ -6290,6 +6297,74 @@ openFujiFrame=function(btn){
  window.visualViewport?.addEventListener('resize',fit);
  window.visualViewport?.addEventListener('scroll',fit);
  dialog.addEventListener('close',()=>dialog.removeAttribute('style'));
+})();
+</script>
+<style>
+.du45-sequence .du45-move[aria-current]{background:color-mix(in srgb,var(--acc) 13%,transparent);box-shadow:inset 3px 0 var(--acc)}
+.du45-sequence .du45-name small{display:block;color:var(--mut);margin-top:2px;font-size:11px}
+.du45-sequence .du45-thumb{display:grid;place-items:center;color:#fff;font-size:14px}
+#execBody>.du45-sequence,.ducr .du45-sequence{width:100%;max-width:570px;margin:10px auto;flex:none;text-align:left}
+.ducr:has(.du45-sequence) .ducr-actions{position:sticky;bottom:0;background:var(--card);padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+.ducr:has(.du45-sequence) .ducr-clock{background:#17171b;color:white;text-align:center;border-radius:16px;border-top:3px solid #ff525b;padding:12px 0}
+</style>
+<script>
+(()=>{
+ const folded=new WeakMap();
+ function sequence(owner,steps,index=-1,partial=null){
+   const box=document.createElement('details');
+   box.className='du45-sequence';
+   box.open=!folded.get(owner);
+   box.addEventListener('toggle',()=>{if(box.isConnected)folded.set(owner,!box.open)});
+   function node(tag,cls,value){
+     const n=document.createElement(tag);n.className=cls;n.textContent=value;return n;
+   }
+   const list=node('ol','du45-list','');
+   box.append(node('summary','','Порядок движений · '+steps.length),list);
+   steps.forEach((s,i)=>{
+     const ex=exercises.find(e=>e.id===s.exId);
+     const name=String(s.name||ex?.name||s.exName||'Упражнение '+(i+1));
+     const li=node('li','du45-move','');
+     const label=node('span','du45-name',name);
+     const side=({L:'левая',left:'левая',R:'правая',right:'правая'})[s.side]||s.side;
+     const dose=[s.maxReps?'по факту':s.reps?(i===index&&partial!=null?partial+' / ':'')+s.reps+' повт.':'',
+       (s.seconds||s.time)?(s.seconds||s.time)+' с':'',s.meters?s.meters+' м':'',s.weight?s.weight+' кг':'',
+       s.sets>1?s.sets+' подх.':'',side||(s.twoSides?'обе стороны':'')].filter(Boolean);
+     if(dose.length)label.append(node('small','',dose.join(' · ')));
+     const fallback=node('span','du45-thumb',name.charAt(0));
+     const src=window.duExercisePosters?.[s.exId]||ex?.poster||(ex&&typeof du24Poster==='function'&&du24Poster(ex));
+     li.append(node('span','du45-num',String(i+1)),fallback,label);
+     if(src){
+       const img=document.createElement('img');img.alt='';img.loading='lazy';
+       img.onerror=()=>img.replaceWith(fallback);fallback.replaceWith(img);img.src=src;
+     }
+     if(i===index)li.setAttribute('aria-current','step');
+     list.append(li);
+   });
+   return box;
+ }
+ window.duMovementOrder=sequence;
+ const body=document.getElementById('execBody');
+ function addOrder(state,idx){
+   if(!state||state.summary||state.bronsonCircuit)return;
+   const current=state.exercises[idx];
+   if(!current)return;
+   const size=state.intervalCircuitLength;
+   const start=size?Math.floor(idx/size)*size:0;
+   const steps=current.blockExMapped||(size?state.exercises.slice(start,start+size):state.exercises);
+   if(!steps.length||steps.length===1&&!current.blockExMapped&&!size&&!/^fuji_session_/.test(state.trainId||'')&&state===execState)return;
+   const panel=document.getElementById('execTechnique');
+   panel?.querySelectorAll('.exec-route').forEach(route=>{
+     if(!current.blockExMapped||state.exercises.length===1||route.querySelector('.exec-round-list'))route.remove();
+   });
+   if(panel&&!panel.childElementCount)panel.hidden=true;
+   const box=sequence(state,steps,current.blockExMapped?-1:idx-start,state.partial);
+   const plan=body.querySelector('.dv-plan');
+   if(plan){plan.remove();body.querySelector('.dv-clockgrid')?.after(box);if(!box.parentNode)body.append(box)}else body.append(box);
+ }
+ const normal=renderExecScreen,fuji=fujiDrawRun,amrap=renderAmrap;
+ renderExecScreen=function(...a){const r=normal.apply(this,a);addOrder(execState,execState?.currentIndex);return r};
+ fujiDrawRun=function(...a){const r=fuji.apply(this,a);addOrder(fujiRun,fujiRun?.index);return r};
+ renderAmrap=function(...a){const r=amrap.apply(this,a);addOrder(amrapRun,amrapRun?.index);return r};
 })();
 </script>
 </body>
